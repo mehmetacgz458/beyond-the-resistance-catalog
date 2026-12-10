@@ -1,0 +1,5 @@
+asama,balacc,fark
+1. Dar kural (naif baseline),0.788,
+2. Rafine kural (biyoloji temelli),0.877,0.089
+"3. XGBoost, gruplu CV",0.9,0.023
+"4. XGBoost, rastgele CV",0.92,0.02
