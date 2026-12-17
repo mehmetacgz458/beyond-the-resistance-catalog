@@ -1,19 +1,21 @@
-import pandas as pd
+"""Data loading and feature building for the AMR prediction project."""
 
+from collections import Counter
+
+import pandas as pd
 
 
 def load_raw_data(file_path: str) -> pd.DataFrame:
     """Load the NCBI isolate table and drop duplicate BioSamples."""
-    df = pd.read_csv(file_path,sep="\t")
+    df = pd.read_csv(file_path, sep="\t")
     df = (df.sort_values("Create date")
-        .drop_duplicates(subset="BioSample", keep="last")
-        .reset_index(drop=True))
+            .drop_duplicates(subset="BioSample", keep="last")
+            .reset_index(drop=True))
     return df
 
 
-
 def parse_pairs(cell: str) -> dict[str, str]:
-    """Parse a cell containing key-value pairs separated by commas into a dictionary."""
+    """Parse a cell containing key=value pairs separated by commas."""
     pairs = {}
     for part in str(cell).split(","):
         if "=" in part:
@@ -29,3 +31,52 @@ def extract_genes(cell: str, valid_categories=("COMPLETE", "POINT")) -> set[str]
         if category in valid_categories:
             genes.add(gene)
     return genes
+
+
+def select_genes(df: pd.DataFrame,
+                 min_isolates: int = 10,
+                 valid_categories=("COMPLETE", "POINT")) -> list[str]:
+    """Return the sorted list of genes found in at least min_isolates isolates."""
+    counts = Counter()
+    for cell in df["AMR genotypes"]:
+        counts.update(extract_genes(cell, valid_categories))
+    return sorted(gene for gene, n in counts.items() if n >= min_isolates)
+
+
+def build_feature_matrix(df: pd.DataFrame,
+                         genes: list[str],
+                         valid_categories=("COMPLETE", "POINT")) -> pd.DataFrame:
+    """Build a binary gene presence matrix (rows: isolates, columns: genes)."""
+    rows = []
+    for cell in df["AMR genotypes"]:
+        found = extract_genes(cell, valid_categories)
+        rows.append([1 if gene in found else 0 for gene in genes])
+    return pd.DataFrame(rows, columns=genes, index=df["BioSample"])
+
+
+def build_labels(df: pd.DataFrame, antibiotics: list[str]) -> pd.DataFrame:
+    """Build R/S labels: 1 = resistant, 0 = susceptible, NaN = unusable."""
+    parsed = df["AST phenotypes"].apply(parse_pairs)
+    labels = pd.DataFrame(index=df["BioSample"])
+    for drug in antibiotics:
+        labels[drug] = [{"R": 1, "S": 0}.get(p.get(drug)) for p in parsed]
+    return labels
+
+
+def build_groups(df: pd.DataFrame) -> pd.Series:
+    """Lineage groups. Isolates with no SNP cluster become their own group."""
+    singletons = pd.Series([f"singleton_{i}" for i in df.index], index=df.index)
+    groups = df["SNP cluster"].fillna(singletons)
+    groups.index = df["BioSample"]
+    groups.name = "group"
+    return groups
+
+
+def load_dataset(path: str, antibiotics: list[str], min_isolates: int = 10):
+    """Load the raw table and return (X, y, groups, genes)."""
+    df = load_raw_data(path)
+    genes = select_genes(df, min_isolates)
+    X = build_feature_matrix(df, genes)
+    y = build_labels(df, antibiotics)
+    groups = build_groups(df)
+    return X, y, groups, genes
