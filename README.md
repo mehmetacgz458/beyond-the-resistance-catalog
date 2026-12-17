@@ -1,8 +1,8 @@
 # Beyond the Resistance Catalog
 
-**Lineage-aware machine learning for antibiotic resistance prediction in *Klebsiella pneumoniae*.**
+**Lineage-aware machine learning for antibiotic resistance prediction in _Klebsiella pneumoniae_.**
 
-Machine learning models predict antibiotic resistance from bacterial genomes with reported accuracies above 90%. This project asks a harder question: *how much of that performance is actually machine learning?*
+Machine learning models predict antibiotic resistance from bacterial genomes with reported accuracies above 90%. This project asks a harder question: _how much of that performance is actually machine learning?_
 
 The answer, measured on 1,606 clinical isolates, is: **less than you would think.**
 
@@ -12,16 +12,16 @@ The answer, measured on 1,606 clinical isolates, is: **less than you would think
 
 For ciprofloxacin, a naive study comparing a simple gene rule against a cross-validated model would report a **0.133 gain in balanced accuracy** and call it the contribution of machine learning. Decomposing that gain shows otherwise:
 
-| Stage | Balanced accuracy | Gain | What it actually is |
-|---|---|---|---|
-| 1. Naive rule (any QRDR mutation) | 0.788 | — | A poorly designed baseline |
-| 2. Biology-informed rule (2+ QRDR mutations **or** PMQR) | 0.877 | **+0.089** | Better rule design — not ML |
-| 3. XGBoost, lineage-grouped CV | 0.912 | **+0.035** | Genuine ML contribution |
-| 4. XGBoost, random CV | 0.921 | **+0.009** | Lineage leakage — measurement error |
+| Stage                                                    | Balanced accuracy | Gain       | What it actually is                 |
+| -------------------------------------------------------- | ----------------- | ---------- | ----------------------------------- |
+| 1. Naive rule (any QRDR mutation)                        | 0.788             | —          | A poorly designed baseline          |
+| 2. Biology-informed rule (2+ QRDR mutations **or** PMQR) | 0.877             | **+0.089** | Better rule design — not ML         |
+| 3. XGBoost, lineage-grouped CV                           | 0.912             | **+0.035** | Genuine ML contribution             |
+| 4. XGBoost, random CV                                    | 0.921             | **+0.009** | Lineage leakage — measurement error |
 
 **67% of the apparent ML advantage came from a weak baseline. 7% came from data leakage. Only 26% was real.**
 
-The second finding is methodological: **lineage leakage is a property of the feature set, not of the model.** Training on only the 19 causally relevant genes raised accuracy *and* almost eliminated the leakage effect (−0.008 vs −0.026 for the non-causal features).
+The second finding is methodological: **lineage leakage is a property of the feature set, not of the model.** Training on only the 19 causally relevant genes raised accuracy _and_ almost eliminated the leakage effect (−0.008 vs −0.026 for the non-causal features).
 
 ---
 
@@ -44,37 +44,37 @@ An accompanying Streamlit application turns the pipeline into a usable tool: it 
 
 ### Model performance
 
-Balanced accuracy, 5-fold cross-validation. *Grouped* keeps every SNP cluster inside a single fold.
+Balanced accuracy, 5-fold cross-validation. _Grouped_ keeps every SNP cluster inside a single fold.
 
 **Meropenem** — 1,364 isolates (727 R / 637 S)
 
-| Model | Random CV | Grouped CV |
-|---|---|---|
-| Rule (8 carbapenemase genes) | 0.896 | 0.896 |
-| Logistic Regression | 0.900 | 0.891 |
-| XGBoost | 0.901 | 0.892 |
+| Model                        | Random CV | Grouped CV |
+| ---------------------------- | --------- | ---------- |
+| Rule (8 carbapenemase genes) | 0.896     | 0.896      |
+| Logistic Regression          | 0.900     | 0.891      |
+| XGBoost                      | 0.901     | 0.892      |
 
 Under a lineage-aware split, **both models fall below the rule.** Meropenem resistance in this dataset is almost fully explained by the presence of a carbapenemase gene, leaving nothing for a model to add.
 
 **Ciprofloxacin** — 1,362 isolates (960 R / 402 S)
 
-| Model | Random CV | Grouped CV |
-|---|---|---|
-| Rule (narrow: any QRDR mutation) | 0.788 | 0.788 |
-| Rule (refined: 2+ QRDR **or** PMQR) | 0.877 | 0.877 |
-| Logistic Regression (160 genes) | 0.915 | 0.896 |
-| XGBoost (160 genes) | 0.920 | 0.899 |
-| **XGBoost (19 causal genes)** | **0.921** | **0.912** |
+| Model                               | Random CV | Grouped CV |
+| ----------------------------------- | --------- | ---------- |
+| Rule (narrow: any QRDR mutation)    | 0.788     | 0.788      |
+| Rule (refined: 2+ QRDR **or** PMQR) | 0.877     | 0.877      |
+| Logistic Regression (160 genes)     | 0.915     | 0.896      |
+| XGBoost (160 genes)                 | 0.920     | 0.899      |
+| **XGBoost (19 causal genes)**       | **0.921** | **0.912**  |
 
 Here machine learning does add something, and the gain survives the lineage-aware split. The contribution is real but modest: +0.035 over a well-designed rule, confirmed across 25 folds (5 seeds x 5 folds), where XGBoost led in 22 of 25.
 
 ### Where the leakage comes from
 
-| Feature set | Random CV | Grouped CV | Leakage |
-|---|---|---|---|
-| Causal genes only (19) | 0.921 | **0.912** | **−0.008** |
-| Non-causal genes only (141) | 0.883 | 0.857 | −0.026 |
-| All genes (160) | 0.920 | 0.899 | −0.021 |
+| Feature set                 | Random CV | Grouped CV | Leakage    |
+| --------------------------- | --------- | ---------- | ---------- |
+| Causal genes only (19)      | 0.921     | **0.912**  | **−0.008** |
+| Non-causal genes only (141) | 0.883     | 0.857      | −0.026     |
+| All genes (160)             | 0.920     | 0.899      | −0.021     |
 
 Removing 141 features **improved** out-of-lineage generalisation. The leakage lives almost entirely in the non-causal features. This predicts that k-mer and pan-genome studies, which carry orders of magnitude more non-causal features, suffer far larger leakage.
 
@@ -82,12 +82,12 @@ Removing 141 features **improved** out-of-lineage generalisation. The leakage li
 
 Mean absolute SHAP values, ciprofloxacin:
 
-| Gene | SHAP | Type |
-|---|---|---|
-| parC_S80I | 1.82 | QRDR mutation |
-| gyrA_S83I | 1.08 | QRDR mutation |
-| qnrS1 | 0.70 | PMQR |
-| qnrB1 | 0.67 | PMQR |
+| Gene        | SHAP | Type                      |
+| ----------- | ---- | ------------------------- |
+| parC_S80I   | 1.82 | QRDR mutation             |
+| gyrA_S83I   | 1.08 | QRDR mutation             |
+| qnrS1       | 0.70 | PMQR                      |
+| qnrB1       | 0.67 | PMQR                      |
 | blaCTX-M-15 | 0.49 | not causal for quinolones |
 
 The top four features are all causal quinolone determinants. `parC_S80I` ranking first is not a coincidence: quinolone mutations accumulate in order (gyrA first, then parC), so the presence of parC is effectively a marker for "double mutant". It appears in 740 isolates; the group with 2+ QRDR mutations contains 728. The model independently rediscovered the threshold found by direct analysis of the data.
@@ -99,11 +99,11 @@ Across all 160 features, the 19 causal genes take **49.5%** of the model's atten
 Resistance does not rise gradually with mutation count. It is a sharp threshold:
 
 | QRDR mutations | Isolates | Resistant |
-|---|---|---|
-| 0 | 510 | 38% |
-| 1 | 124 | 32% |
-| 2 | 417 | **99.3%** |
-| 3 | 311 | **99.7%** |
+| -------------- | -------- | --------- |
+| 0              | 510      | 38%       |
+| 1              | 124      | 32%       |
+| 2              | 417      | **99.3%** |
+| 3              | 311      | **99.7%** |
 
 Among isolates with no QRDR mutation, carrying a PMQR gene raises the resistance rate from **4.9%** to **70.0%**.
 
@@ -119,7 +119,7 @@ streamlit run app/streamlit_app.py
 
 ![Overview of the application](docs/01-overview.png)
 
-*Rule and model side by side for both antibiotics. The confidence check at the top reports how many training isolates resemble this one, and the laboratory AST result is shown for comparison.*
+_Rule and model side by side for both antibiotics. The confidence check at the top reports how many training isolates resemble this one, and the laboratory AST result is shown for comparison._
 
 For one isolate the app reports:
 
@@ -131,11 +131,11 @@ For one isolate the app reports:
 
 ![Per-isolate evidence](docs/02-evidence.png)
 
-*SHAP contributions for this isolate. Note that for meropenem the model uses the porin mutations `ompK35` and `ompK36` alongside the carbapenemase — a mechanism the rule cannot express.*
+_SHAP contributions for this isolate. Note that for meropenem the model uses the porin mutations `ompK35` and `ompK36` alongside the carbapenemase — a mechanism the rule cannot express._
 
 ![Generated report and faithfulness check](docs/03-report.png)
 
-*The written report and its automatic faithfulness check (RQ4): every gene mentioned in the text is verified against the genes actually found in the isolate.*
+_The written report and its automatic faithfulness check (RQ4): every gene mentioned in the text is verified against the genes actually found in the isolate._
 
 Input is either an isolate from the dataset or an AMRFinderPlus `.tsv` file. The LLM backend is pluggable (`template`, `ollama`, `anthropic`); the template backend requires no model and is always available, so the app never fails during a demo.
 
@@ -179,6 +179,12 @@ source .venv/bin/activate     # macOS / Linux
 pip install -r requirements.txt
 ```
 
+Run the test suite from the repository root:
+
+```bash
+pytest -q
+```
+
 ---
 
 ## Data
@@ -191,7 +197,7 @@ The dataset is not redistributed here. NCBI explicitly notes that Pathogen Detec
    taxgroup_name:"Klebsiella pneumoniae" AND (AST_phenotypes:meropenem* OR AST_phenotypes:ciprofloxacin*)
    ```
 3. Under **Choose columns**, enable `AST phenotypes` (not shown by default)
-4. **Download** → Data type: *Table*, Type: *Tab-delimited (.tsv)*
+4. **Download** → Data type: _Table_, Type: _Tab-delimited (.tsv)_
 5. Save to `data/raw/`
 
 The run reported here was downloaded on **2026-11-22** and returned **1,608 isolates across 472 SNP clusters**.
@@ -214,12 +220,12 @@ streamlit run app/streamlit_app.py
 
 Result tables are written to `results/`:
 
-| File | Contents |
-|---|---|
-| `rq1_rq2_sonuclar.csv` | All model/split combinations for both antibiotics |
-| `cipro_ayristirma.csv` | The four-stage decomposition shown above |
-| `rq3_ozellik_setleri.csv` | Causal vs non-causal feature set experiment |
-| `shap_onem_cipro.csv` | Mean absolute SHAP value per gene |
+| File                      | Contents                                          |
+| ------------------------- | ------------------------------------------------- |
+| `rq1_rq2_sonuclar.csv`    | All model/split combinations for both antibiotics |
+| `cipro_ayristirma.csv`    | The four-stage decomposition shown above          |
+| `rq3_ozellik_setleri.csv` | Causal vs non-causal feature set experiment       |
+| `shap_onem_cipro.csv`     | Mean absolute SHAP value per gene                 |
 
 All randomness is seeded (`random_state=42`); re-running reproduces the published numbers exactly.
 
@@ -233,9 +239,9 @@ Decisions that materially affect the results, stated explicitly:
 - **Gene calls.** Only `COMPLETE` and `POINT` detections were used — 94.6% of all calls. `PARTIAL`, `PARTIAL_END_OF_CONTIG`, `MISTRANSLATION` and `HMM` were dropped because the gene cannot be assumed functional.
 - **Rare genes.** Genes seen in fewer than 10 isolates were removed: 594 → 160 features. Rare features add noise and make memorisation easier.
 - **Labels.** Only `R` and `S` were used. `I`, `ND` and `SDD` were dropped, as assigning them to either class is contestable.
-- **Lineage groups.** The 610 isolates with no SNP cluster were *not* discarded; each became its own group. An isolate with no close relative in the database cannot leak. Total: 1,082 groups, 177 of which hold two or more isolates (largest: 30).
+- **Lineage groups.** The 610 isolates with no SNP cluster were _not_ discarded; each became its own group. An isolate with no close relative in the database cannot leak. Total: 1,082 groups, 177 of which hold two or more isolates (largest: 30).
 - **Carbapenemase list.** `blaOXA-1`, `blaOXA-2`, `blaOXA-9` and `blaOXA-10` are narrow-spectrum oxacillinases and are excluded despite the shared prefix. `blaOXA` without an allele number is excluded as unresolvable.
-- **Efflux pumps.** `oqxA` / `oqxB` are intrinsic to *K. pneumoniae* and present in nearly every isolate, so they are excluded from every rule.
+- **Efflux pumps.** `oqxA` / `oqxB` are intrinsic to _K. pneumoniae_ and present in nearly every isolate, so they are excluded from every rule.
 
 ---
 
