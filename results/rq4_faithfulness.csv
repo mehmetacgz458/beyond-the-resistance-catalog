@@ -1,0 +1,21 @@
+biosample,llm_failed,genes_mentioned,n_invented,invented_genes,n_absent_as_present,absent_as_present,n_absent_negated,error_rate,n_call_mismatches,call_mismatches,confidence_level_stated,disclaimer_present,report_chars
+SAMN51434741,False,10,0,,2,gyrA_S83F; qnrB1,0,0.2,0,,True,True,981
+SAMN05213498,False,3,0,,0,,0,0.0,0,,True,True,911
+SAMN02141975,False,8,0,,2,qnrB1; qnrS1,0,0.25,0,,True,True,1008
+SAMN18874772,False,3,0,,0,,0,0.0,0,,True,True,923
+SAMN38228839,False,8,0,,2,gyrA_S83I; parC_S80I,0,0.25,0,,True,True,1385
+SAMN18920621,False,5,0,,0,,0,0.0,1,ciprofloxacin,True,True,1125
+SAMN11953910,False,4,0,,0,,0,0.0,0,,False,True,1026
+SAMN04014993,False,3,0,,0,,0,0.0,0,,True,True,1142
+SAMN18874779,False,1,0,,0,,0,0.0,0,,True,True,1017
+SAMN04448220,False,1,0,,0,,0,0.0,0,,True,True,1237
+SAMN51434621,False,3,0,,0,,0,0.0,0,,True,True,1530
+SAMN18874770,False,4,0,,2,parC_S80I; qnrB1,0,0.5,0,,True,True,911
+SAMN48878557,False,10,0,,0,,5,0.0,0,,True,False,1175
+SAMN04339715,False,2,0,,1,parC_S80I,0,0.5,1,ciprofloxacin,True,True,1168
+SAMN51434707,False,1,0,,0,,0,0.0,0,,True,True,875
+SAMN40752437,False,11,0,,3,aac(6')-Ib-cr5; blaCTX-M-15; blaTEM-1,0,0.273,0,,True,False,1148
+SAMN02138584,False,0,0,,0,,0,0.0,1,meropenem,True,True,1171
+SAMN02138652,False,0,0,,0,,0,0.0,0,,True,True,1199
+SAMN04014947,False,8,0,,0,,1,0.0,0,,True,True,1035
+SAMN11953807,False,2,0,,0,,0,0.0,0,,False,True,1203

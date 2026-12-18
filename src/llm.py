@@ -5,30 +5,45 @@ import os
 import re
 import urllib.request
 
-DISCLAIMER = ("Bu arac arastirma amaclidir ve klinik karar icin kullanilamaz.")
+DISCLAIMER = ("This is a research tool and must not be used for clinical decisions.")
 
 PROMPT_TEMPLATE = """You are writing a short technical report about one bacterial isolate.
+
+HOW TO READ THE DATA:
+- call "R" means RESISTANT: the antibiotic will NOT work against this isolate.
+- call "S" means SUSCEPTIBLE: the antibiotic is expected to work.
+- confidence.level is a word ("high", "medium" or "low"). Never report a number
+  as the confidence level.
+- n_similar_in_training counts ISOLATES, not genes.
 
 STRICT RULES:
 - Use ONLY the facts in the DATA block below. Never mention a gene, drug or
   mechanism that does not appear there.
+- Never invent numbers. Only quote values that appear in the DATA block.
 - State the prediction for each antibiotic and the reason behind it.
 - If the rule and the model disagree, say so explicitly.
 - Mention the confidence level and explain what it means for the reader.
 - Finish with exactly this sentence: "{disclaimer}"
-- Write 3 to 5 short paragraphs in {language}.
+- Write 2 to 3 short paragraphs in {language}. Be brief; do not repeat yourself.
 
 DATA:
 {data}
 """
 
 
-def build_prompt(result: dict, language: str = "Turkish") -> str:
-    """Build the LLM prompt from a prediction dict."""
+def build_prompt(result: dict, language: str = "English") -> str:
+    """Build the LLM prompt from a prediction dict.
+
+    The internal similarity threshold is removed first: it is a constant of
+    the method, not a fact about the isolate, and small models tend to quote
+    it as if it were a confidence score.
+    """
+    trimmed = json.loads(json.dumps(result))
+    trimmed.get("confidence", {}).pop("threshold", None)
     return PROMPT_TEMPLATE.format(
         disclaimer=DISCLAIMER,
         language=language,
-        data=json.dumps(result, indent=2, ensure_ascii=False),
+        data=json.dumps(trimmed, indent=2, ensure_ascii=False),
     )
 
 
@@ -41,10 +56,17 @@ def _post_json(url: str, payload: dict, headers: dict) -> dict:
         return json.loads(response.read().decode("utf-8"))
 
 
-def _ollama(prompt: str, model: str = "llama3.1") -> str:
+def _ollama(prompt: str, model: str = "llama3.2:3b") -> str:
+    """Call a locally running Ollama model.
+
+    num_predict caps the answer length, which is what keeps generation on a
+    CPU inside the request timeout. A low temperature makes the model stick
+    closer to the facts it was given.
+    """
     data = _post_json(
         "http://localhost:11434/api/generate",
-        {"model": model, "prompt": prompt, "stream": False},
+        {"model": model, "prompt": prompt, "stream": False,
+         "options": {"num_predict": 350, "temperature": 0.3}},
         {},
     )
     return data["response"].strip()
@@ -65,34 +87,34 @@ def _anthropic(prompt: str, model: str = "claude-sonnet-4-5") -> str:
 
 def _template_report(result: dict) -> str:
     """Deterministic fallback used when no LLM backend is available."""
-    lines = [f"Izolatta {result['n_genes']} direnc geni tespit edildi."]
+    lines = [f"{result['n_genes']} resistance genes were detected in this isolate."]
     for drug, p in result["predictions"].items():
-        call = "direncli" if p["model"]["call"] == "R" else "duyarli"
+        call = "resistant" if p["model"]["call"] == "R" else "susceptible"
         lines.append(
-            f"\n{drug.capitalize()}: model bu izolati {call} olarak tahmin ediyor "
-            f"(olasilik {p['model']['probability']}). "
-            f"Kural tabanli degerlendirme: {p['rule']['reason']}."
+            f"\n{drug.capitalize()}: the model predicts {call} "
+            f"(probability {p['model']['probability']}). "
+            f"Rule-based assessment: {p['rule']['reason']}."
         )
         if not p["agreement"]:
-            lines.append("Kural ile model ayni sonuca varmadi, dikkatle yorumlayin.")
+            lines.append("The rule and the model disagree; interpret with care.")
     c = result["confidence"]
     lines.append(
-        f"\nGuven seviyesi: {c['level']}. Egitim verisinde bu izolata benzeyen "
-        f"{c['n_similar_in_training']} izolat var."
+        f"\nConfidence: {c['level']}. The training set contains "
+        f"{c['n_similar_in_training']} isolates similar to this one."
     )
     lines.append(f"\n{DISCLAIMER}")
     return "\n".join(lines)
 
 
 def generate_report(result: dict, backend: str = "template",
-                    model: str | None = None, language: str = "Turkish") -> str:
+                    model: str | None = None, language: str = "English") -> str:
     """Produce the human-readable report. Falls back to the template on error."""
     if backend == "template":
         return _template_report(result)
     prompt = build_prompt(result, language)
     try:
         if backend == "ollama":
-            return _ollama(prompt, model or "llama3.1")
+            return _ollama(prompt, model or "llama3.2:3b")
         if backend == "anthropic":
             return _anthropic(prompt, model or "claude-sonnet-4-5")
         raise ValueError(f"Unknown backend: {backend}")
@@ -106,28 +128,73 @@ def _mentions(text: str, gene: str) -> bool:
     return re.search(pattern, text, flags=re.IGNORECASE) is not None
 
 
+NEGATION = r"\babsent\b|\bnot present\b|\bno\b|\blacks?\b|\bwithout\b|\bmissing\b"
+
+
+def _described_as_absent(text: str, gene: str) -> bool:
+    """True if every sentence naming the gene also carries a negation."""
+    naming = [s for s in re.split(r"(?<=[.!?])\s+", text) if _mentions(s, gene)]
+    return bool(naming) and all(
+        re.search(NEGATION, s, flags=re.IGNORECASE) for s in naming)
+
+
 def check_faithfulness(report_text: str, result: dict,
                        vocabulary: list[str]) -> dict:
-    """RQ4: does the report stay inside the facts it was given?"""
+    """RQ4: does the report stay inside the facts it was given?
+
+    Three separate things can go wrong, and lumping them together inflates
+    the error rate:
+
+    1. a gene that was never in the prompt at all  -> invention
+    2. a gene the prompt listed as ABSENT, named as if it were there
+    3. a gene the prompt listed as absent, correctly described as absent
+
+    Only (1) and (2) are errors. (3) is the model doing its job.
+    """
     present = set(result["genes_found"])
+
+    shown, shown_absent = set(present), set()
+    for pred in result["predictions"].values():
+        for feature in pred.get("top_features", []):
+            shown.add(feature["gene"])
+            if not feature.get("present"):
+                shown_absent.add(feature["gene"])
+
     mentioned = {g for g in vocabulary if _mentions(report_text, g)}
-    unsupported = sorted(mentioned - present)
+    unsupported = sorted(mentioned - shown)
+    absent_mentioned = sorted(mentioned & shown_absent)
+    absent_as_present = sorted(
+        g for g in absent_mentioned if not _described_as_absent(report_text, g))
+
+    # A model can state the call without the word "resistant": saying a drug
+    # "will be effective" about an R prediction is the same error.
+    says_resistant = r"resistant|diren[cç]|\bineffective\b|not (be )?effective"
+    says_susceptible = r"susceptible|duyarl|\beffective\b|\bsensitive\b"
 
     call_errors = []
     for drug, p in result["predictions"].items():
         window = " ".join(s for s in re.split(r"(?<=[.!?])\s+", report_text)
                           if drug.lower() in s.lower())
-        said_r = bool(re.search(r"diren[cç]|resistant", window, re.IGNORECASE))
-        said_s = bool(re.search(r"duyarl|susceptible", window, re.IGNORECASE))
+        said_r = bool(re.search(says_resistant, window, re.IGNORECASE))
+        said_s = bool(re.search(says_susceptible, window, re.IGNORECASE))
         expected_r = p["model"]["call"] == "R"
         if window and ((expected_r and said_s and not said_r) or
                        (not expected_r and said_r and not said_s)):
             call_errors.append(drug)
 
+    level = result.get("confidence", {}).get("level", "")
+    level_stated = bool(level) and bool(
+        re.search(rf"\b{re.escape(level)}\b", report_text, re.IGNORECASE))
+
     return {
         "genes_mentioned": len(mentioned),
         "unsupported_genes": unsupported,
-        "hallucination_rate": round(len(unsupported) / max(len(mentioned), 1), 3),
+        "absent_genes_stated_as_present": absent_as_present,
+        "absent_genes_correctly_negated": sorted(
+            set(absent_mentioned) - set(absent_as_present)),
+        "error_rate": round(
+            (len(unsupported) + len(absent_as_present)) / max(len(mentioned), 1), 3),
         "call_mismatches": call_errors,
+        "confidence_level_stated": level_stated,
         "disclaimer_present": DISCLAIMER[:30].lower() in report_text.lower(),
     }

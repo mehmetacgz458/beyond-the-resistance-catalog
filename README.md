@@ -109,6 +109,26 @@ Among isolates with no QRDR mutation, carrying a PMQR gene raises the resistance
 
 Every error made by the naive rule is explained by these two tables: 84 of its 88 false positives come from the single-mutation group, and 184 of its 196 false negatives carry a PMQR gene.
 
+### Report faithfulness (RQ4)
+
+The written report is produced by a local language model (`llama3.2:3b`, served by Ollama) from the structured prediction output. A fluent but wrong sentence is more dangerous than no sentence at all, so every report is checked automatically against the data it was given. Twenty isolates, fixed seed, nothing filtered by hand:
+
+| Check                                            | Result  |
+| ------------------------------------------------ | ------- |
+| Reports generated without failure                | 20 / 20 |
+| Mentions a gene that was never supplied          | **0%**  |
+| Describes a supplied-as-absent gene as present   | **30%** |
+| States a resistance call contradicting the model | **15%** |
+| States the confidence level in words             | 90%     |
+| Carries the research-use disclaimer              | 90%     |
+| Mean genes mentioned per report                  | 4.4     |
+
+**The failure mode is not fabrication.** The model never invented a gene: every gene it named had been supplied in the prompt. What it misread was _absence_ — in 6 of 20 reports a gene listed as `present: 0` was described as though the isolate carried it, and in 3 of 20 the resistance call was reversed.
+
+The distinction is practical. Invention would be a property of the model and hard to fix; misreading structured negative evidence is a property of the prompt and the data format, and is addressable. Adding an explicit "how to read the data" block to the prompt raised the rate at which the report states its own confidence level from 70% to 90% in a second measurement on the same isolates.
+
+This is the project's argument applied to itself: the interpretation layer is the most convincing-looking component in the system and the least reliable one, and the only reason its error rate is known is that it was measured. The check runs inside the application on every report.
+
 ---
 
 ## The application
@@ -214,7 +234,14 @@ python -c "from src.models import train_and_save; \
 # 2. Run the full experiment suite
 jupyter notebook notebooks/02_models.ipynb
 
-# 3. Launch the demo
+# 3. Measure report faithfulness (RQ4; needs Ollama running)
+python -c "from src.rq4 import measure_faithfulness, summarise; \
+           t = measure_faithfulness('data/raw/kpneumoniae_ast_2026-11-22.tsv', \
+                                    n_isolates=20, backend='ollama', \
+                                    model='llama3.2:3b', seed=42); \
+           print(summarise(t))"
+
+# 4. Launch the demo
 streamlit run app/streamlit_app.py
 ```
 
@@ -226,6 +253,7 @@ Result tables are written to `results/`:
 | `cipro_ayristirma.csv`    | The four-stage decomposition shown above          |
 | `rq3_ozellik_setleri.csv` | Causal vs non-causal feature set experiment       |
 | `shap_onem_cipro.csv`     | Mean absolute SHAP value per gene                 |
+| `rq4_faithfulness.csv`    | Per-isolate report faithfulness checks            |
 
 All randomness is seeded (`random_state=42`); re-running reproduces the published numbers exactly.
 
@@ -252,6 +280,8 @@ Decisions that materially affect the results, stated explicitly:
 - **Two antibiotics only.** Meropenem and ciprofloxacin were chosen for contrasting mechanisms (single-gene vs combinatorial). The conclusions should not be assumed to generalise to other drug classes.
 - **Features are curated resistance genes, not whole genomes.** This is why the leakage effect measured here is smaller than that reported for k-mer-based studies — and the RQ3 experiment explains the mechanism.
 - **The demo selects isolates that were part of training.** Predictions shown for dataset isolates are therefore optimistic; the interface states this.
+- **Report faithfulness was measured on 20 isolates with a single local model.** The RQ4 rates are indicative rather than precise; a larger sample and a second model would tighten them.
+- **The faithfulness check is heuristic.** It matches gene names and a small set of negation and resistance phrases against the report text. It can miss a paraphrase that never names a gene, and it verifies stated facts only, not reasoning.
 - **Research use only.** This tool must not be used for clinical decisions.
 
 ---
