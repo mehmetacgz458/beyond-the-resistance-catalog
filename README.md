@@ -50,11 +50,11 @@ Balanced accuracy, 5-fold cross-validation. _Grouped_ keeps every SNP cluster in
 
 | Model                        | Random CV | Grouped CV |
 | ---------------------------- | --------- | ---------- |
-| Rule (8 carbapenemase genes) | 0.896     | 0.896      |
+| Rule (carbapenemase families) | 0.902     | 0.902      |
 | Logistic Regression          | 0.900     | 0.891      |
 | XGBoost                      | 0.901     | 0.892      |
 
-Under a lineage-aware split, **both models fall below the rule.** Meropenem resistance in this dataset is almost fully explained by the presence of a carbapenemase gene, leaving nothing for a model to add.
+Under a lineage-aware split, **both models fall below the rule** by 0.010. Meropenem resistance in this dataset is almost fully explained by the presence of a carbapenemase gene, leaving nothing for a model to add.
 
 **Ciprofloxacin** — 1,362 isolates (960 R / 402 S)
 
@@ -268,7 +268,8 @@ Decisions that materially affect the results, stated explicitly:
 - **Rare genes.** Genes seen in fewer than 10 isolates were removed: 594 → 160 features. Rare features add noise and make memorisation easier.
 - **Labels.** Only `R` and `S` were used. `I`, `ND` and `SDD` were dropped, as assigning them to either class is contestable.
 - **Lineage groups.** The 610 isolates with no SNP cluster were _not_ discarded; each became its own group. An isolate with no close relative in the database cannot leak. Total: 1,082 groups, 177 of which hold two or more isolates (largest: 30).
-- **Carbapenemase list.** `blaOXA-1`, `blaOXA-2`, `blaOXA-9` and `blaOXA-10` are narrow-spectrum oxacillinases and are excluded despite the shared prefix. `blaOXA` without an allele number is excluded as unresolvable.
+- **Carbapenemases are matched by family, not by a fixed allele list.** Any numbered allele of `blaKPC`, `blaNDM`, `blaIMP` or `blaVIM` counts, plus the OXA-48-like branch of class D. An earlier version of this rule listed the eight alleles that were frequent in this dataset, which silently reported rare carbapenemases such as `blaKPC-4` as absent and cost the rule 0.006 balanced accuracy. Which alleles happen to be common is a property of one dataset, not of the biology. `blaOXA-1`, `blaOXA-2`, `blaOXA-9` and `blaOXA-10` are narrow-spectrum oxacillinases and are excluded despite the shared prefix; a bare `blaKPC` or `blaOXA` with no allele number is excluded as unresolvable.
+- **Rules are scored on full gene sets, not on the feature matrix.** The matrix keeps only genes seen in at least ten isolates, which is a modelling decision taken to limit noise. A rule is a biology lookup and must see every gene the isolate carries, so the evaluation calls the same function the application calls.
 - **Efflux pumps.** `oqxA` / `oqxB` are intrinsic to _K. pneumoniae_ and present in nearly every isolate, so they are excluded from every rule.
 
 ---
@@ -282,6 +283,7 @@ Decisions that materially affect the results, stated explicitly:
 - **The demo selects isolates that were part of training.** Predictions shown for dataset isolates are therefore optimistic; the interface states this.
 - **Report faithfulness was measured on 20 isolates with a single local model.** The RQ4 rates are indicative rather than precise; a larger sample and a second model would tighten them.
 - **The faithfulness check is heuristic.** It matches gene names and a small set of negation and resistance phrases against the report text. It can miss a paraphrase that never names a gene, and it verifies stated facts only, not reasoning.
+- **OXA-48-like alleles are weak predictors of meropenem resistance here.** Eight of the nine isolates carrying `blaOXA-204` were susceptible, consistent with the weak carbapenem hydrolysis reported for this branch. They are kept in the rule because the rule is specified from biology rather than tuned on this dataset; excluding them would raise its balanced accuracy to 0.907.
 - **Research use only.** This tool must not be used for clinical decisions.
 
 ---

@@ -130,26 +130,22 @@ def fig_random_vs_grouped(out=FIGURES):
         names, random, grouped, best_rule = panels[drug]
         positions = list(range(len(names)))
 
+        # The rule is named in the panel legend rather than labelled inside the
+        # plot area. At this scale the line can pass within a thousandth of a
+        # marker, and a floating label then reads as that marker's value.
+        dashes = dict(color=INK_SOFT, linewidth=1, linestyle=(0, (4, 3)))
         if low < best_rule < high:
-            # Label sits on the line itself, never in a far corner where it
-            # would read as a different value.
-            ax.axhline(best_rule, color=INK_SOFT, linewidth=1, linestyle=(0, (4, 3)))
-            ax.text(len(names) - 0.45, best_rule + (high - low) * 0.012,
-                    f"best rule {best_rule:.3f}", ha="right", va="bottom",
-                    fontsize=8, color=INK_SOFT)
+            ax.axhline(best_rule, label=f"Best rule  {best_rule:.3f}", **dashes)
         else:
-            ax.text(0.03, 0.03, f"best rule {best_rule:.3f}  (below this axis)",
-                    transform=ax.transAxes, ha="left", va="bottom",
-                    fontsize=8, color=INK_SOFT)
+            ax.plot([], [], label=f"Best rule  {best_rule:.3f}  (below axis)",
+                    **dashes)
 
         for position, (a, b) in zip(positions, zip(random, grouped)):
             ax.vlines(position, b, a, color=GRID, linewidth=3, zorder=1)
             ax.plot(position, a, "o", markersize=10, color=BLUE, zorder=3,
-                    markeredgecolor="white", markeredgewidth=1.5,
-                    label="Random CV" if position == 0 else None)
+                    markeredgecolor="white", markeredgewidth=1.5)
             ax.plot(position, b, "o", markersize=10, color=ORANGE, zorder=3,
-                    markeredgecolor="white", markeredgewidth=1.5,
-                    label="Lineage-grouped CV" if position == 0 else None)
+                    markeredgecolor="white", markeredgewidth=1.5)
             # Value above the upper dot, below the lower one: never crowded.
             ax.text(position, a + offset, f"{a:.3f}", ha="center", va="bottom",
                     fontsize=8.5, color=INK)
@@ -163,7 +159,20 @@ def fig_random_vs_grouped(out=FIGURES):
         _clean(ax)
 
     axes[0].set_ylabel("Balanced accuracy")
-    axes[1].legend(loc="lower right", fontsize=8)
+    for ax in axes:
+        ax.legend(loc="lower left", fontsize=8, frameon=True, framealpha=0.95,
+                  edgecolor="none", borderpad=0.3, handlelength=1.8,
+                  labelcolor=INK_SOFT)
+
+    # The two CV markers are the same in both panels, so they are named once
+    # for the whole figure instead of twice inside it.
+    marker = dict(marker="o", linestyle="none", markersize=8,
+                  markeredgecolor="white", markeredgewidth=1.5)
+    handles = [plt.Line2D([], [], color=BLUE, **marker),
+               plt.Line2D([], [], color=ORANGE, **marker)]
+    fig.legend(handles, ["Random CV", "Lineage-grouped CV"],
+               loc="lower center", ncol=2, fontsize=9,
+               bbox_to_anchor=(0.5, -0.06))
     fig.suptitle("Scores fall when lineages are kept out of the training fold",
                  fontsize=11, fontweight="bold", y=1.03)
     fig.savefig(out / "fig2_random_vs_grouped.png")
