@@ -1,5 +1,6 @@
 """Streamlit demo for the Beyond the Resistance Catalog project."""
 
+import json
 import sys
 from pathlib import Path
 
@@ -30,6 +31,12 @@ def get_vocabulary():
     return list(load_training_data()["genes"])
 
 
+@st.cache_data(show_spinner=False)
+def cached_report(result_json: str, backend: str, model: str | None) -> str:
+    """Cache by content so switching isolates does not re-run the LLM."""
+    return generate_report(json.loads(result_json), backend=backend, model=model)
+
+
 st.title("Beyond the Resistance Catalog")
 st.caption("Soy sızıntısına dayanıklı antibiyotik direnci tahmini "
            "ve LLM destekli yorumlama")
@@ -56,6 +63,9 @@ with st.sidebar:
 
     st.header("LLM")
     backend = st.selectbox("Arka uç", ["template", "ollama", "anthropic"])
+    model_name = None
+    if backend == "ollama":
+        model_name = st.text_input("Model", value="llama3.2:3b")
     st.caption("template = LLM'siz şablon, her zaman çalışır")
 
 if not gene_set:
@@ -111,7 +121,7 @@ st.divider()
 st.subheader("Rapor")
 
 with st.spinner("Rapor oluşturuluyor..."):
-    report = generate_report(result, backend=backend)
+    report = cached_report(json.dumps(result, sort_keys=True), backend, model_name)
 st.write(report)
 
 with st.expander("Rapor sadakat kontrolü (RQ4)"):
