@@ -10,9 +10,15 @@ from .rules import RULES
 
 SIMILARITY_THRESHOLD = 0.70
 
-# AMRFinderPlus renamed some columns between major versions.
-GENE_COLUMNS = ("Element symbol", "Gene symbol")
-CONFIDENT_METHODS = ("ALLELE", "EXACT", "BLAST", "POINT")
+# The same report is spelled differently by different NCBI tools: an
+# AMRFinderPlus run writes "Element symbol" (older versions "Gene symbol"),
+# a MicroBIGG-E web download prefixes the first header with "#", and the
+# BigQuery export uses lower-case names with underscores. Columns are matched
+# on a normalised form so every spelling loads.
+GENE_COLUMNS = ("element symbol", "gene symbol")
+METHOD_COLUMNS = ("method", "amrfinder method")
+TYPE_COLUMNS = ("type", "element type")
+CONFIDENT_METHODS = ("ALLELE", "EXACT", "BLAST", "POINT", "COMPLETE")
 
 _EXPLAINERS: dict = {}
 
@@ -25,15 +31,40 @@ def genes_from_dataset(df: pd.DataFrame, biosample: str) -> set[str]:
     return extract_genes(row["AMR genotypes"].iloc[0])
 
 
+def _column(frame: pd.DataFrame, names: tuple[str, ...]):
+    """Find a column by meaning rather than by exact spelling."""
+    lookup = {str(c).lstrip("#").strip().lower().replace("_", " "): c
+              for c in frame.columns}
+    return next((lookup[name] for name in names if name in lookup), None)
+
+
 def genes_from_amrfinder_tsv(path) -> set[str]:
-    """Gene set from an AMRFinderPlus output file (confident calls only)."""
+    """Gene set from an AMRFinderPlus report or a MicroBIGG-E download.
+
+    Two filters are applied, each only when the file carries the column.
+
+    Type, because a MicroBIGG-E download also lists stress-response and
+    virulence elements. The isolate table this project trained on keeps those
+    in separate columns, so counting them here would report copper and
+    arsenic genes as antibiotic resistance.
+
+    Method, because a call truncated at a contig edge, or found only by HMM,
+    is not evidence that the gene is present and functional.
+    """
     df = pd.read_csv(path, sep="\t")
-    gene_col = next((c for c in GENE_COLUMNS if c in df.columns), None)
+    gene_col = _column(df, GENE_COLUMNS)
     if gene_col is None:
         raise ValueError(f"No gene symbol column found. Columns: {list(df.columns)}")
-    if "Method" in df.columns:
-        keep = df["Method"].astype(str).str.upper().str.startswith(CONFIDENT_METHODS)
+
+    type_col = _column(df, TYPE_COLUMNS)
+    if type_col is not None:
+        df = df[df[type_col].astype(str).str.strip().str.upper() == "AMR"]
+
+    method_col = _column(df, METHOD_COLUMNS)
+    if method_col is not None:
+        keep = df[method_col].astype(str).str.upper().str.startswith(CONFIDENT_METHODS)
         df = df[keep]
+
     return set(df[gene_col].astype(str).str.strip())
 
 
