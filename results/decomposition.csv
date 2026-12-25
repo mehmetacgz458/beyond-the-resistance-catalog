@@ -1,17 +1,33 @@
-antibiotic,stage,balanced_accuracy,gain
-meropenem,1. Naive rule,0.783,
-meropenem,2. Refined rule,0.902,0.119
-meropenem,"3. XGBoost, causal genes, grouped CV",0.896,-0.006
-meropenem,"4. XGBoost, causal genes, random CV",0.896,0.0
-ciprofloxacin,1. Naive rule,0.788,
-ciprofloxacin,2. Refined rule,0.877,0.089
-ciprofloxacin,"3. XGBoost, causal genes, grouped CV",0.907,0.03
-ciprofloxacin,"4. XGBoost, causal genes, random CV",0.92,0.013
-gentamicin,1. Naive rule,0.682,
-gentamicin,2. Refined rule,0.935,0.253
-gentamicin,"3. XGBoost, causal genes, grouped CV",0.93,-0.005
-gentamicin,"4. XGBoost, causal genes, random CV",0.926,-0.004
-trimethoprim-sulfamethoxazole,1. Naive rule,0.827,
-trimethoprim-sulfamethoxazole,2. Refined rule,0.914,0.087
-trimethoprim-sulfamethoxazole,"3. XGBoost, causal genes, grouped CV",0.899,-0.015
-trimethoprim-sulfamethoxazole,"4. XGBoost, causal genes, random CV",0.901,0.002
+dataset,antibiotic,stage,balanced_accuracy,gain
+ncbi,meropenem,1. Naive rule,0.783,
+ncbi,meropenem,2. Refined rule,0.902,0.119
+ncbi,meropenem,"3. XGBoost, causal genes, grouped CV",0.896,-0.006
+ncbi,meropenem,"4. XGBoost, causal genes, random CV",0.896,0.0
+ncbi,ciprofloxacin,1. Naive rule,0.788,
+ncbi,ciprofloxacin,2. Refined rule,0.877,0.089
+ncbi,ciprofloxacin,"3. XGBoost, causal genes, grouped CV",0.912,0.035
+ncbi,ciprofloxacin,"4. XGBoost, causal genes, random CV",0.921,0.009
+ncbi,gentamicin,1. Naive rule,0.682,
+ncbi,gentamicin,2. Refined rule,0.935,0.253
+ncbi,gentamicin,"3. XGBoost, causal genes, grouped CV",0.931,-0.004
+ncbi,gentamicin,"4. XGBoost, causal genes, random CV",0.926,-0.005
+ncbi,trimethoprim-sulfamethoxazole,1. Naive rule,0.827,
+ncbi,trimethoprim-sulfamethoxazole,2. Refined rule,0.914,0.087
+ncbi,trimethoprim-sulfamethoxazole,"3. XGBoost, causal genes, grouped CV",0.888,-0.026
+ncbi,trimethoprim-sulfamethoxazole,"4. XGBoost, causal genes, random CV",0.895,0.007
+ebi,meropenem,1. Naive rule,0.785,
+ebi,meropenem,2. Refined rule,0.951,0.166
+ebi,meropenem,"3. XGBoost, causal genes, grouped CV",0.94,-0.011
+ebi,meropenem,"4. XGBoost, causal genes, random CV",0.941,0.001
+ebi,ciprofloxacin,1. Naive rule,0.91,
+ebi,ciprofloxacin,2. Refined rule,0.896,-0.014
+ebi,ciprofloxacin,"3. XGBoost, causal genes, grouped CV",0.901,0.005
+ebi,ciprofloxacin,"4. XGBoost, causal genes, random CV",0.903,0.002
+ebi,gentamicin,1. Naive rule,0.684,
+ebi,gentamicin,2. Refined rule,0.954,0.27
+ebi,gentamicin,"3. XGBoost, causal genes, grouped CV",0.953,-0.001
+ebi,gentamicin,"4. XGBoost, causal genes, random CV",0.953,0.0
+ebi,trimethoprim-sulfamethoxazole,1. Naive rule,0.849,
+ebi,trimethoprim-sulfamethoxazole,2. Refined rule,0.701,-0.148
+ebi,trimethoprim-sulfamethoxazole,"3. XGBoost, causal genes, grouped CV",0.871,0.17
+ebi,trimethoprim-sulfamethoxazole,"4. XGBoost, causal genes, random CV",0.873,0.002

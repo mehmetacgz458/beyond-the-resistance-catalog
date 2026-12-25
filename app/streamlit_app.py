@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT))
 
 from src.data import load_raw_data, parse_pairs
 from src.datasets import DATASETS, DEFAULT_DATASET, raw_path
-from src.figures import shap_bar
+from src.figures import dataset_comparison, shap_bar
 from src.llm import check_faithfulness, generate_report
 from src.models import available_datasets, load_model, load_training_data
 from src.predict import (genes_from_amrfinder_tsv, genes_from_dataset,
@@ -153,7 +153,10 @@ if not gene_set:
     st.info("Pick a held-out isolate or upload an AMRFinderPlus report to start.")
     st.stop()
 
-result = predict_isolate(gene_set, dataset=dataset)
+# Every dataset scores the isolate, not just the selected one: the point of
+# having two is seeing where they part company.
+per_dataset = {name: predict_isolate(gene_set, dataset=name) for name in trained}
+result = per_dataset[dataset]
 confidence = result["confidence"]
 
 head = st.columns([2, 1, 1, 1])
@@ -200,6 +203,61 @@ disagreements = [r["Antibiotic"] for r in rows if r["Agree"] == "no"]
 if disagreements:
     st.info(f"Rule and model disagree on: {', '.join(disagreements)}. "
             "The detail tabs below show which genes moved the model.")
+
+# --- the same isolate through every dataset -------------------------------
+
+if len(trained) > 1:
+    st.divider()
+    st.subheader("Both datasets on this isolate")
+    st.caption(
+        "Each model was trained on a different collection of isolates. The "
+        "rule is the same in every row: it reads the genes and knows nothing "
+        "about training data. Where the two models part company and the rule "
+        "does not, the disagreement comes from what each model was trained on.")
+
+    figure, axis = plt.subplots(figsize=(7.6, 0.52 * len(result["predictions"]) + 1.5))
+    dataset_comparison(per_dataset,
+                       labels={n: DATASETS[n]["label"] for n in trained}, ax=axis)
+    st.pyplot(figure, use_container_width=True)
+    plt.close(figure)
+
+    # Two different questions, reported separately. "The datasets agree" says
+    # nothing about whether either of them agrees with the rule, and a single
+    # cheerful message covering both would hide the comparison this project
+    # exists to make.
+    split, against_rule = [], []
+    for drug in result["predictions"]:
+        calls = {n: per_dataset[n]["predictions"][drug]["model"]["call"]
+                 for n in trained}
+        rule = result["predictions"][drug]["rule"]["call"]
+        if len(set(calls.values())) > 1:
+            split.append(f"**{DISPLAY_NAMES[drug]}** (" +
+                         ", ".join(f"{DATASETS[n]['label'].split()[0]} "
+                                   f"{call_label(c).lower()}"
+                                   for n, c in calls.items()) + ")")
+        elif next(iter(calls.values())) != rule:
+            against_rule.append(
+                f"**{DISPLAY_NAMES[drug]}** (models {call_label(next(iter(calls.values()))).lower()}, "
+                f"rule {call_label(rule).lower()})")
+
+    if split:
+        st.warning("**The two datasets reach opposite calls on:** "
+                   + "; ".join(split)
+                   + ". Treat these as unresolved rather than taking the "
+                     "selected dataset's answer.")
+    else:
+        st.success("Both datasets reach the same call on every antibiotic. "
+                   "That is agreement between the two models, not between the "
+                   "models and the rule.")
+
+    if against_rule:
+        st.info("**Both models disagree with the rule on:** "
+                + "; ".join(against_rule)
+                + ". The rule reads the gene list directly, so a disagreement "
+                  "means the models are using something the known resistance "
+                  "genes do not account for - or that a gene the rule needs "
+                  "was not called. The tabs below show which genes moved each "
+                  "prediction.")
 
 st.divider()
 

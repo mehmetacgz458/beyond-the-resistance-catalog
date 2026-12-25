@@ -6,7 +6,7 @@ import joblib
 from xgboost import XGBClassifier
 
 from .data import grouped_split, load_dataset, load_raw_data, select_genes
-from .datasets import DATASETS, DEFAULT_DATASET, raw_path
+from .datasets import DATASETS, DEFAULT_DATASET, raw_path, select_rows
 from .rules import ANTIBIOTICS, causal_genes_for
 
 MODEL_DIR = Path(__file__).resolve().parent.parent / "models"
@@ -70,13 +70,21 @@ def make_model() -> XGBClassifier:
     )
 
 
-def shared_gene_list(dataset: str = "global", min_isolates: int = 10) -> list[str]:
-    """The feature space every cohort's models are built in.
+def shared_gene_list(min_isolates: int = 10) -> list[str]:
+    """The feature space every model is built in: one list, both datasets.
 
-    Taken from the full download, not from each cohort, so that a model fitted
-    to one cohort can be applied to another without re-aligning columns.
+    A gene qualifies if it reaches the threshold in either dataset. Using one
+    dataset's list would hand the other's models a handicap its rules do not
+    have: the EBI data carries blaIMP-1, blaVIM-1 and blaOXA-245, which the
+    rules recognise as carbapenemases but which fall below the threshold in the
+    NCBI data. A model that cannot see a gene its own baseline can see is not
+    being compared fairly.
     """
-    return select_genes(load_raw_data(raw_path(dataset)), min_isolates)
+    genes: set[str] = set()
+    for dataset in DATASETS:
+        frame = load_raw_data(raw_path(dataset))
+        genes.update(select_genes(select_rows(dataset, frame), min_isolates))
+    return sorted(genes)
 
 
 def train_and_save(dataset: str = "global", model_root: Path = MODEL_DIR,

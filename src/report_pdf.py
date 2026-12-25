@@ -82,6 +82,23 @@ def _call(letter: str) -> str:
     return "Resistant" if letter == "R" else "Susceptible"
 
 
+def _comparison_image(per_dataset, width=165 * mm):
+    """The dataset comparison chart, sized for the page."""
+    from .figures import dataset_comparison
+
+    drugs = len(next(iter(per_dataset.values()))["predictions"])
+    height = 0.52 * drugs + 1.5
+    figure, axis = plt.subplots(figsize=(7.6, height))
+    dataset_comparison(per_dataset,
+                       labels={n: DATASETS[n]["label"] for n in per_dataset},
+                       ax=axis)
+    buffer = io.BytesIO()
+    figure.savefig(buffer, format="png", dpi=190, bbox_inches="tight")
+    plt.close(figure)
+    buffer.seek(0)
+    return Image(buffer, width=width, height=width * height / 7.6)
+
+
 def _chart_image(top_features, drug, probability, width=165 * mm):
     """Render one SHAP chart into memory, sized for the page."""
     from .figures import shap_bar
@@ -195,6 +212,10 @@ def build_pdf(result: dict, buffer, title: str,
             "models disagree with each other, the disagreement is a property "
             "of the data each was trained on, not of this isolate.",
             style["body"]))
+        flow.append(_comparison_image(
+            {name: predict_isolate(gene_set, dataset=name)
+             for name in available_datasets()}))
+        flow.append(Spacer(1, 6))
         comparison = cross_dataset_table(gene_set)
         widths = [44 * mm] + [(122 / (len(comparison[0]) - 1)) * mm] * (len(comparison[0]) - 1)
         flow.append(_table(comparison, widths))

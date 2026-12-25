@@ -1,0 +1,13 @@
+measure,count,share
+isolates scored,1117,1.0
+datasets disagree on at least one antibiotic,449,0.402
+both models disagree with the rule on at least one,327,0.293
+no disagreement anywhere,487,0.436
+meropenem: datasets_split,138,0.124
+meropenem: models_against_rule,60,0.054
+ciprofloxacin: datasets_split,96,0.086
+ciprofloxacin: models_against_rule,43,0.038
+gentamicin: datasets_split,45,0.04
+gentamicin: models_against_rule,33,0.03
+trimethoprim-sulfamethoxazole: datasets_split,219,0.196
+trimethoprim-sulfamethoxazole: models_against_rule,229,0.205

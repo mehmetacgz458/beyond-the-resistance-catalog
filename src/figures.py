@@ -5,6 +5,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 
 from .data import load_dataset
@@ -21,6 +22,9 @@ AQUA = "#00b894"
 INK = "#191919"
 INK_SOFT = "#666666"
 GRID = "#e4e4e4"
+
+# Short names for charts where the full combination name would wrap.
+DISPLAY_SHORT = {"trimethoprim-sulfamethoxazole": "TMP-SMX"}
 
 
 def _style():
@@ -56,66 +60,63 @@ def _clean(ax, value_axis="y"):
 
 
 def fig_decomposition(out=FIGURES):
-    """Figure 1: where the apparent ML advantage actually comes from.
+    """Figure 1: where the apparent advantage comes from.
 
-    One panel per antibiotic. Drawn as a lollipop rather than bars: the value
-    axis is truncated, and a dot carries no area, so it cannot exaggerate the
-    gaps.
+    Three stages, eight points each: every antibiotic in every dataset. Drawn
+    this way rather than as eight small panels because the claim is about the
+    stages, and a reader comparing stages should not have to hold eight panels
+    in their head.
 
-    The stages are not summarised as percentages of one total. A percentage
-    decomposition only means anything when every stage adds something, and on
-    three of these four drugs the machine-learning stage subtracts. Averaging
-    the gains across drugs would also let gentamicin's very large baseline gap
-    speak for the other three.
+    The gains are not turned into percentages of a total. A percentage split
+    only means something when every stage adds something, and the machine
+    learning stage subtracts on five of the eight.
     """
-    table = pd.read_csv(RESULTS / "decomposition.csv")
-    drugs = list(dict.fromkeys(table["antibiotic"]))
-    labels = ["Naive rule", "Refined rule",
-              "XGBoost\ngrouped CV", "XGBoost\nrandom CV"]
-    colours = [INK_SOFT, ORANGE, BLUE, "#9bc4f2"]
-    captions = ["better baseline design", "machine learning", "lineage leakage"]
+    table = pd.read_csv(RESULTS / "decomposition.csv").dropna(subset=["gain"])
+    stages = {"2. Refined rule": "Baseline design\n(naive rule to refined rule)",
+              "3. XGBoost, causal genes, grouped CV": "Machine learning\n(refined rule to model)",
+              "4. XGBoost, causal genes, random CV": "Lineage leakage\n(grouped CV to random CV)"}
+    datasets = list(dict.fromkeys(table["dataset"]))
+    colours = dict(zip(datasets, (BLUE, ORANGE, AQUA)))
 
-    values = table["balanced_accuracy"]
-    low, high = values.min() - 0.04, values.max() + 0.05
+    fig, ax = plt.subplots(figsize=(8.6, 3.6))
+    ax.axvline(0, color=INK_SOFT, linewidth=1, zorder=2)
 
-    fig, axes = plt.subplots(2, 2, figsize=(11.5, 7.0), sharex=True)
-    for ax, drug in zip(axes.ravel(), drugs):
-        part = table[table["antibiotic"] == drug].reset_index(drop=True)
-        scores = part["balanced_accuracy"].tolist()
+    for position, (stage, label) in enumerate(stages.items()):
+        part = table[table["stage"] == stage]
+        if part.empty:
+            continue
+        ax.hlines(position, part["gain"].min(), part["gain"].max(),
+                  color=GRID, linewidth=3, zorder=1)
+        for dataset in datasets:
+            subset = part[part["dataset"] == dataset]
+            ax.plot(subset["gain"], [position] * len(subset), "o", markersize=9,
+                    color=colours[dataset], alpha=0.85, markeredgecolor="white",
+                    markeredgewidth=1.2, zorder=3,
+                    label=dataset.upper() if position == 0 else None)
+        mean = part["gain"].mean()
+        ax.plot(mean, position, "|", markersize=20, markeredgewidth=2.5,
+                color=INK, zorder=4, label="mean" if position == 0 else None)
+        ax.text(mean, position - 0.32, f"{mean:+.3f}", fontsize=8.5, color=INK,
+                fontweight="bold", va="bottom", ha="center")
 
-        for index, (value, colour) in enumerate(zip(scores, colours)):
-            ax.hlines(index, low, value, color=colour, linewidth=2.5, alpha=0.45)
-            ax.plot(value, index, "o", markersize=10, color=colour,
-                    markeredgecolor="white", markeredgewidth=1.5, zorder=3)
-            ax.text(value + 0.005, index, f"{value:.3f}", va="center",
-                    fontsize=9, color=INK)
+    ax.set_yticks(range(len(stages)))
+    ax.set_yticklabels(list(stages.values()), fontsize=8.5)
+    ax.set_ylim(len(stages) - 0.45, -0.8)
+    ax.set_xlabel("Change in balanced accuracy")
+    _clean(ax, value_axis="x")
 
-        for index in range(1, len(scores)):
-            ax.vlines(scores[index - 1], index - 1, index,
-                      color=GRID, linewidth=1, zorder=1)
-            gain = part.loc[index, "gain"]
-            # A negative gain is the finding, not a glitch: the model did worse
-            # than the rule it is being compared with.
-            ax.text(max(scores[index - 1], scores[index]) + 0.005, index - 0.5,
-                    f"{gain:+.3f}   {captions[index - 1]}",
-                    ha="left", va="center", fontsize=8,
-                    color=ORANGE if gain < 0 else INK_SOFT)
-
-        ax.set_yticks(range(len(scores)))
-        ax.set_yticklabels(labels, fontsize=8.5)
-        ax.invert_yaxis()
-        ax.set_xlim(low, high)
-        ax.set_title(drug.capitalize() if drug != "trimethoprim-sulfamethoxazole"
-                     else "Trimethoprim-sulfamethoxazole")
-        _clean(ax, value_axis="x")
-
-    for ax in axes[1]:
-        ax.set_xlabel("Balanced accuracy")
+    handles, legend_labels = ax.get_legend_handles_labels()
+    fig.legend(handles, legend_labels, loc="upper center", ncol=3, fontsize=8.5,
+               bbox_to_anchor=(0.5, 0.94), frameon=False)
     fig.suptitle("Almost all of the apparent advantage is baseline design",
-                 fontsize=12, fontweight="bold", y=1.0)
-    fig.text(0.5, -0.015,
-             "Orange gains are negative: the model scored below the rule it is "
-             "compared against. Only ciprofloxacin gains from the model.",
+                 fontsize=12, fontweight="bold", y=1.04)
+    fig.text(0.5, -0.10,
+             "One dot per antibiotic per dataset. Points left of the line are "
+             "stages that cost accuracy rather than adding it: machine "
+             "learning is negative on five of the eight. The single large "
+             "positive, +0.17, is EBI trimethoprim-sulfamethoxazole, where the "
+             "rule fails because that source calls few dfr genes - a broken "
+             "baseline, not a modelling gain. Without it the mean is near zero.",
              ha="center", fontsize=8.5, color=INK_SOFT)
     fig.tight_layout()
     fig.savefig(out / "fig1_decomposition.png")
@@ -123,151 +124,126 @@ def fig_decomposition(out=FIGURES):
 
 
 def fig_random_vs_grouped(out=FIGURES):
-    """Figure 2: RQ1 and RQ2, one panel per antibiotic."""
+    """Figure 2: RQ1 and RQ2, one panel per dataset."""
     table = pd.read_csv(RESULTS / "rq1_rq2_scores.csv")
+    datasets = list(dict.fromkeys(table["dataset"]))
     drugs = list(dict.fromkeys(table["antibiotic"]))
 
-    panels = {}
-    for drug in drugs:
-        part = table[table["antibiotic"] == drug]
-        names, random_cv, grouped_cv = [], [], []
-        for model in part[part["split"] != "-"]["model"].unique():
-            rows = part[part["model"] == model]
-            names.append("LogReg" if "Logistic" in model else model)
-            random_cv.append(rows[rows["split"] == "random"]["balanced_accuracy"].iloc[0])
-            grouped_cv.append(rows[rows["split"] == "grouped"]["balanced_accuracy"].iloc[0])
-        best_rule = part[part["split"] == "-"]["balanced_accuracy"].max()
-        panels[drug] = (names, random_cv, grouped_cv, best_rule)
+    scores = table[table["split"] != "-"]["balanced_accuracy"]
+    pad = (scores.max() - scores.min()) * 0.22
+    low, high = scores.min() - pad, scores.max() + pad
 
-    # One shared scale across panels. A per-panel scale would make the smallest
-    # drop look like the largest.
-    scores = [v for _, r, g, _ in panels.values() for v in r + g]
-    span = max(scores) - min(scores)
-    pad, offset = span * 0.30, span * 0.05
-    low, high = min(scores) - pad, max(scores) + pad
+    fig, axes = plt.subplots(1, len(datasets), figsize=(11.0, 3.8), sharey=True)
+    axes = np.atleast_1d(axes)
+    for ax, dataset in zip(axes, datasets):
+        part = table[table["dataset"] == dataset]
+        for position, drug in enumerate(drugs):
+            rows = part[(part.antibiotic == drug) & (part.model == "XGBoost")]
+            random_cv = rows[rows.split == "random"].balanced_accuracy.iloc[0]
+            grouped_cv = rows[rows.split == "grouped"].balanced_accuracy.iloc[0]
+            rule = part[(part.antibiotic == drug)
+                        & (part.model == "Rule (refined)")].balanced_accuracy.iloc[0]
+            ax.hlines(position, grouped_cv, random_cv, color=GRID, linewidth=3,
+                      zorder=1)
+            ax.plot(random_cv, position, "o", markersize=10, color=BLUE,
+                    markeredgecolor="white", markeredgewidth=1.5, zorder=3,
+                    label="Random CV" if position == 0 and ax is axes[0] else None)
+            ax.plot(grouped_cv, position, "o", markersize=10, color=ORANGE,
+                    markeredgecolor="white", markeredgewidth=1.5, zorder=3,
+                    label="Lineage-grouped CV" if position == 0 and ax is axes[0] else None)
+            ax.plot(rule, position, "D", markersize=7, color=INK_SOFT,
+                    markeredgecolor="white", markeredgewidth=1.2, zorder=4,
+                    label="Refined rule" if position == 0 and ax is axes[0] else None)
+            ax.text(min(grouped_cv, rule) - 0.006, position,
+                    f"{grouped_cv - random_cv:+.3f}", va="center", ha="right",
+                    fontsize=8, color=INK_SOFT, fontweight="bold")
+        ax.set_yticks(range(len(drugs)))
+        ax.set_yticklabels([DISPLAY_SHORT.get(d, d.capitalize()) for d in drugs],
+                           fontsize=9)
+        ax.set_xlim(low, high)
+        ax.set_xlabel("Balanced accuracy")
+        ax.set_title(dataset.upper())
+        _clean(ax, value_axis="x")
+    axes[0].set_ylim(len(drugs) - 0.5, -0.5)
 
-    fig, axes = plt.subplots(2, 2, figsize=(10.5, 7.2), sharey=True)
-    for ax, drug in zip(axes.ravel(), drugs):
-        names, random_cv, grouped_cv, best_rule = panels[drug]
-        positions = list(range(len(names)))
-
-        # The rule is named in the legend rather than labelled in the plot
-        # area: at this scale the line can pass within a thousandth of a
-        # marker, and a floating label then reads as that marker's value.
-        dashes = dict(color=INK_SOFT, linewidth=1, linestyle=(0, (4, 3)))
-        if low < best_rule < high:
-            ax.axhline(best_rule, label=f"Best rule  {best_rule:.3f}", **dashes)
-        else:
-            ax.plot([], [], label=f"Best rule  {best_rule:.3f}  (off scale)",
-                    **dashes)
-
-        for position, (a, b) in zip(positions, zip(random_cv, grouped_cv)):
-            ax.vlines(position, b, a, color=GRID, linewidth=3, zorder=1)
-            ax.plot(position, a, "o", markersize=10, color=BLUE, zorder=3,
-                    markeredgecolor="white", markeredgewidth=1.5)
-            ax.plot(position, b, "o", markersize=10, color=ORANGE, zorder=3,
-                    markeredgecolor="white", markeredgewidth=1.5)
-            ax.text(position, a + offset, f"{a:.3f}", ha="center", va="bottom",
-                    fontsize=8.5, color=INK)
-            ax.text(position, b - offset, f"{b:.3f}", ha="center", va="top",
-                    fontsize=8.5, color=INK)
-
-        ax.set_xticks(positions)
-        ax.set_xticklabels(names)
-        ax.set_xlim(-0.6, len(names) - 0.4)
-        ax.set_ylim(low, high)
-        ax.set_title(drug.capitalize() if drug != "trimethoprim-sulfamethoxazole"
-                     else "Trimethoprim-sulfamethoxazole")
-        ax.legend(loc="lower left", fontsize=8, frameon=True, framealpha=0.95,
-                  edgecolor="none", borderpad=0.3, handlelength=1.8,
-                  labelcolor=INK_SOFT)
-        _clean(ax)
-
-    for ax in axes[:, 0]:
-        ax.set_ylabel("Balanced accuracy")
-
-    # The two markers mean the same thing in all four panels, so they are named
-    # once for the figure rather than four times inside it.
-    marker = dict(marker="o", linestyle="none", markersize=8,
-                  markeredgecolor="white", markeredgewidth=1.5)
-    handles = [plt.Line2D([], [], color=BLUE, **marker),
-               plt.Line2D([], [], color=ORANGE, **marker)]
-    fig.legend(handles, ["Random CV", "Lineage-grouped CV"],
-               loc="lower center", ncol=2, fontsize=9,
-               bbox_to_anchor=(0.5, -0.03))
+    handles, legend_labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, legend_labels, loc="upper center", ncol=3, fontsize=8.5,
+               bbox_to_anchor=(0.5, 0.99), frameon=False)
     fig.suptitle("Scores fall when lineages are kept out of the training fold",
-                 fontsize=12, fontweight="bold", y=1.0)
+                 fontsize=12, fontweight="bold", y=1.10)
+    fig.text(0.5, -0.09,
+             "XGBoost on all genes. The bold number is the leakage; the grey "
+             "diamond is the refined rule, which uses no training data at all.",
+             ha="center", fontsize=8.5, color=INK_SOFT)
     fig.tight_layout()
     fig.savefig(out / "fig2_random_vs_grouped.png")
     plt.close(fig)
 
 
 def fig_feature_sets(out=FIGURES):
-    """Figure 3: leakage lives in the non-causal features, on every drug."""
+    """Figure 3: leakage lives in the non-causal features.
+
+    One panel rather than eight. The claim is about feature sets, not about
+    any particular drug, and the point is that every drug in every dataset
+    lands in the same place: a column of dots is the evidence, where a grid of
+    panels would make the reader assemble it.
+    """
     table = pd.read_csv(RESULTS / "rq3_feature_sets.csv")
-    drugs = list(dict.fromkeys(table["antibiotic"]))
+    table["set"] = table["feature_set"].str.replace(r"\s*\(.*", "", regex=True)
     order = ["Causal only", "Non-causal only", "All genes"]
+    datasets = list(dict.fromkeys(table["dataset"]))
+    colours = dict(zip(datasets, (BLUE, ORANGE, AQUA)))
 
-    scores = pd.concat([table["random_cv"], table["grouped_cv"]])
-    low, high = scores.min() - 0.03, scores.max() + 0.02
+    fig, ax = plt.subplots(figsize=(8.4, 3.4))
+    ax.axvline(0, color=INK_SOFT, linewidth=1, zorder=2)
 
-    fig, axes = plt.subplots(2, 2, figsize=(11.0, 7.4), sharey=True)
-    for ax, drug in zip(axes.ravel(), drugs):
-        part = table[table["antibiotic"] == drug].reset_index(drop=True)
-        labels = []
-        for position, row in enumerate(part.itertuples()):
-            ax.vlines(position, row.grouped_cv, row.random_cv,
-                      color=GRID, linewidth=3, zorder=1)
-            ax.plot(position, row.random_cv, "o", markersize=10, color=BLUE,
-                    zorder=3, markeredgecolor="white", markeredgewidth=1.5)
-            ax.plot(position, row.grouped_cv, "o", markersize=10, color=ORANGE,
-                    zorder=3, markeredgecolor="white", markeredgewidth=1.5)
-            # Where the two scores nearly coincide - which is the finding for
-            # the causal sets - labels drawn at the dots overlap into an
-            # unreadable smudge. They are pushed to a minimum separation and
-            # the dots are left where the data puts them.
-            gap = (high - low) * 0.030
-            if abs(row.random_cv - row.grouped_cv) < gap * 2:
-                centre = (row.random_cv + row.grouped_cv) / 2
-                above = row.random_cv >= row.grouped_cv
-                random_y = centre + (gap if above else -gap)
-                grouped_y = centre - (gap if above else -gap)
-            else:
-                random_y, grouped_y = row.random_cv, row.grouped_cv
-            ax.text(position + 0.14, random_y, f"{row.random_cv:.3f}",
-                    ha="left", va="center", fontsize=8, color=INK)
-            ax.text(position + 0.14, grouped_y, f"{row.grouped_cv:.3f}",
-                    ha="left", va="center", fontsize=8, color=INK)
-            ax.text(position - 0.14, (row.random_cv + row.grouped_cv) / 2,
-                    f"{row.leakage:+.3f}", ha="right", va="center",
-                    fontsize=8.5, color=INK_SOFT, fontweight="bold")
-            name = row.feature_set.split(" (")[0]
-            labels.append(f"{name}\n({row.n_features})")
+    for position, name in enumerate(order):
+        part = table[table["set"] == name]
+        if part.empty:
+            continue
+        mean = part["leakage"].mean()
+        ax.hlines(position, part["leakage"].min(), part["leakage"].max(),
+                  color=GRID, linewidth=3, zorder=1)
+        for dataset in datasets:
+            subset = part[part["dataset"] == dataset]
+            ax.plot(subset["leakage"], [position] * len(subset), "o",
+                    markersize=9, color=colours[dataset], alpha=0.85,
+                    markeredgecolor="white", markeredgewidth=1.2, zorder=3,
+                    label=dataset.upper() if position == 0 else None)
+        ax.plot(mean, position, "|", markersize=20, markeredgewidth=2.5,
+                color=INK, zorder=4,
+                label="mean" if position == 0 else None)
+        # The mean label sits on its own marker, not at a fixed x: at a fixed
+        # x it floated away from the row it belonged to.
+        ax.text(mean, position - 0.26, f"{mean:+.3f}", fontsize=8.5,
+                color=INK, fontweight="bold", va="bottom", ha="center")
 
-        ax.set_xticks(range(len(part)))
-        ax.set_xticklabels(labels, fontsize=8.5)
-        ax.set_xlim(-0.7, len(part) - 0.3)
-        ax.set_ylim(low, high)
-        ax.set_title(drug.capitalize() if drug != "trimethoprim-sulfamethoxazole"
-                     else "Trimethoprim-sulfamethoxazole")
-        _clean(ax)
+    ax.set_yticks(range(len(order)))
+    # The causal set is a different size for every drug, so a mean would read
+    # as a fixed count that no model actually used: show the range instead.
+    def _count(name):
+        counts = table[table["set"] == name].n_features
+        low, high = int(counts.min()), int(counts.max())
+        return f"{low} features" if low == high else f"{low}-{high} features"
 
-    for ax in axes[:, 0]:
-        ax.set_ylabel("Balanced accuracy")
+    ax.set_yticklabels([f"{name}\n({_count(name)})" for name in order],
+                       fontsize=9)
+    ax.invert_yaxis()
+    ax.set_xlabel("Leakage: how far the score falls when relatives are kept "
+                  "out of the training fold")
+    ax.set_xlim(-0.085, 0.017)
+    ax.set_ylim(len(order) - 0.45, -0.75)
+    _clean(ax, value_axis="x")
 
-    marker = dict(marker="o", linestyle="none", markersize=8,
-                  markeredgecolor="white", markeredgewidth=1.5)
-    fig.legend([plt.Line2D([], [], color=BLUE, **marker),
-                plt.Line2D([], [], color=ORANGE, **marker)],
-               ["Random CV", "Lineage-grouped CV"],
-               loc="lower center", ncol=2, fontsize=9,
-               bbox_to_anchor=(0.5, -0.03))
-    fig.suptitle("Lineage leakage is a property of the feature set, not the model",
-                 fontsize=12, fontweight="bold", y=1.0)
-    fig.text(0.5, -0.055,
-             "The bold number is the leakage: how much the score falls when "
-             "relatives are separated. Averaged over the four drugs it is "
-             "-0.003 for causal genes and -0.034 for non-causal ones.",
+    handles, legend_labels = ax.get_legend_handles_labels()
+    fig.legend(handles, legend_labels, loc="upper center", ncol=3, fontsize=8.5,
+               bbox_to_anchor=(0.5, 0.94), frameon=False)
+    fig.suptitle("Leakage is a property of the feature set, not of the model",
+                 fontsize=12, fontweight="bold", y=1.04)
+    fig.text(0.5, -0.07,
+             "One dot per antibiotic per dataset: eight dots a row. Genes with "
+             "a known mechanism against the drug barely move; genes without "
+             "one carry the leakage, in both datasets independently.",
              ha="center", fontsize=8.5, color=INK_SOFT)
     fig.tight_layout()
     fig.savefig(out / "fig3_feature_sets.png")
@@ -336,121 +312,117 @@ def _drug_label(drug: str) -> str:
 
 
 def fig_held_out(out=FIGURES):
-    """Figure 6: the headline, measured on lineages no model ever saw.
+    """Figure 6: the headline, on lineages no model ever saw.
 
-    Cross-validation reuses the same isolates for fitting and scoring across
-    folds. This is a single held-out set, split on SNP cluster, scored once.
-    It is the number to quote.
+    One panel per dataset, scored once on its own held-out set.
     """
     table = pd.read_csv(RESULTS / "held_out_scores.csv")
+    datasets = list(dict.fromkeys(table["dataset"]))
     drugs = list(dict.fromkeys(table["antibiotic"]))
     series = [("rule_naive", "Naive rule", INK_SOFT),
               ("rule_refined", "Refined rule", ORANGE),
               ("model_xgboost", "XGBoost", BLUE)]
 
-    fig, ax = plt.subplots(figsize=(8.6, 3.8))
-    for position, drug in enumerate(drugs):
-        part = table[table["antibiotic"] == drug]
-        scores = {key: part[part["predictor"] == key]["balanced_accuracy"].iloc[0]
-                  for key, _, _ in series}
-        ax.hlines(position, min(scores.values()), max(scores.values()),
-                  color=GRID, linewidth=3, zorder=1)
-        for (key, label, colour) in series:
-            ax.plot(scores[key], position, "o", markersize=11, color=colour,
-                    markeredgecolor="white", markeredgewidth=1.5, zorder=3,
-                    label=label if position == 0 else None)
+    fig, axes = plt.subplots(1, len(datasets), figsize=(11.5, 3.6), sharey=True)
+    axes = np.atleast_1d(axes)
+    for ax, dataset in zip(axes, datasets):
+        part = table[table["dataset"] == dataset]
+        for position, drug in enumerate(drugs):
+            scores = {key: part[(part.antibiotic == drug)
+                                & (part.predictor == key)].balanced_accuracy.iloc[0]
+                      for key, _, _ in series}
+            ax.hlines(position, min(scores.values()), max(scores.values()),
+                      color=GRID, linewidth=3, zorder=1)
+            for key, label, colour in series:
+                ax.plot(scores[key], position, "o", markersize=10, color=colour,
+                        markeredgecolor="white", markeredgewidth=1.5, zorder=3,
+                        label=label if position == 0 and ax is axes[0] else None)
+            best = max(scores, key=scores.get)
+            ax.text(scores[best] + 0.008, position, f"{scores[best]:.3f}",
+                    va="center", fontsize=8.5, color=INK, fontweight="bold")
+        ax.set_yticks(range(len(drugs)))
+        ax.set_yticklabels([DISPLAY_SHORT.get(d, d.capitalize()) for d in drugs],
+                           fontsize=9)
+        ax.set_xlim(0.66, 1.03)
+        ax.set_xlabel("Balanced accuracy")
+        ax.set_title(dataset.upper())
+        _clean(ax, value_axis="x")
 
-        # Only the winner is labelled. A number on every dot turns four rows
-        # into twelve numbers and the reader stops reading them.
-        best = max(scores, key=scores.get)
-        ax.text(scores[best] + 0.006, position, f"{scores[best]:.3f}",
-                va="center", fontsize=9, color=INK, fontweight="bold")
-        worst = min(scores, key=scores.get)
-        ax.text(scores[worst] - 0.006, position, f"{scores[worst]:.3f}",
-                va="center", ha="right", fontsize=8.5, color=INK_SOFT)
+    # Inverted once, not once per panel: the axes share a y axis, so a second
+    # call puts the drugs back in the order they came in.
+    axes[0].set_ylim(len(drugs) - 0.5, -0.5)
 
-    short = {"trimethoprim-sulfamethoxazole": "TMP-SMX"}
-    ax.set_yticks(range(len(drugs)))
-    ax.set_yticklabels([short.get(d, d.capitalize()) for d in drugs], fontsize=9)
-    ax.invert_yaxis()
-    ax.set_xlabel("Balanced accuracy on held-out lineages")
-    ax.set_xlim(0.69, 0.98)
-    _clean(ax, value_axis="x")
-
-    # Outside the axes: inside, the legend box landed on the bottom row and
-    # covered both its markers and its value labels.
-    handles, legend_labels = ax.get_legend_handles_labels()
-    fig.legend(handles, legend_labels, loc="upper center", ncol=3,
-               fontsize=8.5, bbox_to_anchor=(0.5, 0.945), frameon=False)
-    fig.suptitle("The model beats the rule on one antibiotic in four",
-                 fontsize=12, fontweight="bold", y=1.03)
-    fig.text(0.5, -0.06,
-             "319 isolates held out of training, split on SNP cluster so no "
-             "relative of a held-out isolate was trained on.",
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=3, fontsize=8.5,
+               bbox_to_anchor=(0.5, 0.99), frameon=False)
+    wide = table.pivot_table(index=["dataset", "antibiotic"],
+                             columns="predictor", values="balanced_accuracy")
+    wins = int((wide["model_xgboost"] > wide["rule_refined"]).sum())
+    words = {1: "one", 2: "two", 3: "three", 4: "four",
+             5: "five", 6: "six", 7: "seven", 8: "eight"}
+    fig.suptitle(f"The model beats the rule on {words.get(wins, wins)} of "
+                 f"{words.get(len(wide), len(wide))} dataset-drug pairs",
+                 fontsize=12, fontweight="bold", y=1.10)
+    fig.text(0.5, -0.09,
+             "Each dataset scored once on its own held-out isolates, split on "
+             "SNP cluster. The bold value marks the best predictor in that row.",
              ha="center", fontsize=8.5, color=INK_SOFT)
     fig.tight_layout()
     fig.savefig(out / "fig6_held_out.png")
     plt.close(fig)
 
 
-def fig_cross_cohort(out=FIGURES):
-    """Figure 7: a model carries its training cohort with it; a rule does not.
+def fig_gene_calling(out=FIGURES, top_n=14):
+    """Figure 7: the same species, called twice, by two groups.
 
-    Both models in each row are scored on the same held-out isolates, so the
-    gap between them is a difference in what they were trained on and nothing
-    else.
+    Drawn as paired dots rather than a scatter. Almost every discrepant gene
+    is common in one source and near-absent in the other, so on a scatter they
+    pile onto the axis and their labels overlap into a smear. One row a gene
+    says the same thing and can be read.
     """
-    table = pd.read_csv(RESULTS / "cross_cohort.csv")
-    # Eight rows of two-line labels: the full name of the combination drug
-    # would wrap again and push the plot area into a strip.
-    short = {"trimethoprim-sulfamethoxazole": "TMP-SMX"}
-    labels = [f'{short.get(row.antibiotic, row.antibiotic.capitalize())}\n'
-              f'tested on {"USA" if row.test_cohort == "usa" else "non-USA"}'
-              for row in table.itertuples()]
+    table = pd.read_csv(RESULTS / "gene_calling_comparison.csv")
 
-    fig, ax = plt.subplots(figsize=(8.8, 6.2))
-    for position, row in enumerate(table.itertuples()):
-        ax.hlines(position, row.other_cohort_model, row.own_cohort_model,
-                  color=GRID, linewidth=3, zorder=1)
-        ax.annotate("", xy=(row.other_cohort_model, position),
-                    xytext=(row.own_cohort_model, position),
-                    arrowprops=dict(arrowstyle="-|>", color=GRID,
-                                    linewidth=0, mutation_scale=14))
-        ax.plot(row.own_cohort_model, position, "o", markersize=10, color=BLUE,
-                markeredgecolor="white", markeredgewidth=1.5, zorder=3,
-                label="Model trained on this cohort" if position == 0 else None)
-        ax.plot(row.other_cohort_model, position, "o", markersize=10,
-                color=ORANGE, markeredgecolor="white", markeredgewidth=1.5,
-                zorder=3,
-                label="Model trained on the other cohort" if position == 0 else None)
-        ax.plot(row.rule_refined, position, "D", markersize=7, color=INK_SOFT,
-                markeredgecolor="white", markeredgewidth=1.2, zorder=4,
-                label="Refined rule" if position == 0 else None)
-        ax.text(min(row.other_cohort_model, row.rule_refined) - 0.008, position,
-                f"{row.transfer_drop:+.3f}", ha="right", va="center",
-                fontsize=8.5, color=INK_SOFT, fontweight="bold")
+    # Judged on the ratio, not the difference: 28% against 1% is a different
+    # call, 50% against 40% is a different population.
+    ratio = (table["ncbi_share"] + 0.002) / (table["ebi_share"] + 0.002)
+    discrepant = table[(ratio > 5) | (ratio < 0.2)]
+    shown = discrepant.nlargest(top_n, "abs_difference").iloc[::-1]
 
-    ax.set_yticks(range(len(table)))
-    ax.set_yticklabels(labels, fontsize=8.5)
-    ax.invert_yaxis()
-    ax.set_xlabel("Balanced accuracy on the same held-out isolates")
-    ax.set_xlim(0.66, 1.0)
+    fig, ax = plt.subplots(figsize=(7.8, 0.34 * len(shown) + 2.0))
+    for position, row in enumerate(shown.itertuples()):
+        ax.hlines(position, row.ncbi_share, row.ebi_share, color=GRID,
+                  linewidth=3, zorder=1)
+        ax.plot(row.ncbi_share, position, "o", markersize=9, color=BLUE,
+                markeredgecolor="white", markeredgewidth=1.3, zorder=3,
+                label="NCBI" if position == 0 else None)
+        ax.plot(row.ebi_share, position, "o", markersize=9, color=ORANGE,
+                markeredgecolor="white", markeredgewidth=1.3, zorder=3,
+                label="EBI" if position == 0 else None)
+        left, right = sorted((row.ncbi_share, row.ebi_share))
+        ax.text(right + 0.012, position, f"{right:.0%}", va="center",
+                fontsize=8, color=INK)
+        ax.text(left - 0.012, position, f"{left:.0%}", va="center", ha="right",
+                fontsize=8, color=INK_SOFT)
+
+    ax.set_yticks(range(len(shown)))
+    ax.set_yticklabels(shown["gene"], fontsize=8.5)
+    ax.set_xlim(-0.06, max(shown[["ncbi_share", "ebi_share"]].max()) + 0.10)
+    ax.set_xlabel("Share of isolates the gene was called in")
+    ax.xaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
     _clean(ax, value_axis="x")
 
-    # Outside the axes: inside, the legend box sat over the last two rows and
-    # hid one of their markers.
     handles, legend_labels = ax.get_legend_handles_labels()
-    fig.legend(handles, legend_labels, loc="upper center", ncol=3,
-               fontsize=8.5, bbox_to_anchor=(0.5, 0.955), frameon=False)
-    fig.suptitle("A model carries its training cohort with it; the rule does not",
-                 fontsize=12, fontweight="bold", y=1.015)
-    fig.text(0.5, -0.035,
-             "The bold number is the cost of moving the model to the other "
-             "cohort. The rule, written from the mechanism rather than fitted "
-             "to a sample, scores the same wherever it is applied.",
+    fig.legend(handles, legend_labels, loc="upper center", ncol=2, fontsize=8.5,
+               bbox_to_anchor=(0.5, 0.955), frameon=False)
+    fig.suptitle("The same species, called twice, by two groups",
+                 fontsize=12, fontweight="bold", y=1.02)
+    fig.text(0.5, -0.02,
+             f"{len(discrepant)} of {len(table)} genes differ five-fold or more "
+             f"between the sources; the {len(shown)} largest gaps are shown. "
+             "Both ran AMRFinderPlus, with reference databases 17 months apart.",
              ha="center", fontsize=8.5, color=INK_SOFT)
     fig.tight_layout()
-    fig.savefig(out / "fig7_cross_cohort.png")
+    fig.savefig(out / "fig7_gene_calling.png")
     plt.close(fig)
 
 
@@ -464,7 +436,7 @@ def make_all(raw_path):
     fig_shap()
     fig_qrdr_threshold(raw_path)
     fig_held_out()
-    fig_cross_cohort()
+    fig_gene_calling()
     print(f"Figures written to {FIGURES}")
 
 
@@ -517,3 +489,103 @@ def shap_bar(top_features, drug: str, probability: float | None = None,
         title += f"  —  resistance probability {probability:.0%}"
     ax.set_title(title, loc="left", fontsize=10.5)
     return ax
+
+
+def dataset_comparison(per_dataset: dict, labels: dict | None = None, ax=None):
+    """One isolate scored by every dataset's models, side by side.
+
+    `per_dataset` maps a dataset name to the dict predict_isolate returned for
+    it. The rule is drawn once per antibiotic rather than once per dataset: it
+    reads the isolate's genes and knows nothing about training data, so it
+    gives the same answer whichever model is selected. Where the models part
+    company and the rule does not, the disagreement is a property of what each
+    model was trained on.
+    """
+    names = list(per_dataset)
+    drugs = list(next(iter(per_dataset.values()))["predictions"])
+    colours = {names[0]: BLUE}
+    if len(names) > 1:
+        colours[names[1]] = ORANGE
+    for extra, colour in zip(names[2:], (AQUA, INK_SOFT)):
+        colours[extra] = colour
+
+    _style()
+    if ax is None:
+        _, ax = plt.subplots(figsize=(7.6, 0.52 * len(drugs) + 1.5))
+
+    # The band is neutral grey on purpose: orange and blue are carrying the
+    # dataset identity here, and a coloured background would make the reader
+    # match a dot to a side rather than to its legend entry.
+    ax.axvspan(0.5, 1, color=GRID, alpha=0.45, zorder=0)
+    ax.axvline(0.5, color=INK_SOFT, linewidth=1, linestyle=(0, (4, 3)), zorder=2)
+
+    for position, drug in enumerate(drugs):
+        probabilities = {n: per_dataset[n]["predictions"][drug]["model"]["probability"]
+                         for n in names}
+        low, high = min(probabilities.values()), max(probabilities.values())
+        ax.hlines(position, low, high, color=GRID, linewidth=3, zorder=1)
+
+        # Two models that agree closely would draw one dot on top of the
+        # other, and the reader would see a single dataset's answer. They are
+        # nudged apart vertically; the row carries no data along that axis.
+        nudge = 0.0 if high - low >= 0.03 else 0.13
+        for index, name in enumerate(names):
+            offset = 0.0 if not nudge else nudge * (index - (len(names) - 1) / 2) * 2
+            ax.plot(probabilities[name], position + offset, "o", markersize=11,
+                    color=colours[name], markeredgecolor="white",
+                    markeredgewidth=1.5, zorder=3,
+                    label=(labels or {}).get(name, name) if position == 0 else None)
+
+        # Values sit outside each dot, never between them: the gap is what the
+        # eye reads. Three things can collide, so each is handled: two dots
+        # closer than a label's width get one shared label; a label near the
+        # right edge flips to the inside so it cannot run into the rule note;
+        # and every label carries a white backing so the 50% line and the band
+        # edge do not strike through it.
+        backing = dict(facecolor="white", edgecolor="none", pad=1.2)
+
+        def value_label(x, text, side):
+            """side: 'left' puts the text left of x, 'right' puts it right."""
+            if side == "right" and x > 0.90:       # would hit the rule note
+                side = "left"
+            if side == "left" and x < 0.10:        # would run off the axis
+                side = "right"
+            shift = 0.022 if side == "right" else -0.022
+            ax.text(x + shift, position, text, va="center",
+                    ha="left" if side == "right" else "right",
+                    fontsize=8.5, color=INK, bbox=backing, zorder=5)
+
+        if high - low < 0.06:
+            text = f"{low:.0%}" if high - low < 0.005 else f"{low:.0%}-{high:.0%}"
+            value_label(high, text, "right")
+        else:
+            value_label(low, f"{low:.0%}", "left")
+            value_label(high, f"{high:.0%}", "right")
+
+        agree = len({p >= 0.5 for p in probabilities.values()}) == 1
+        rule = per_dataset[names[0]]["predictions"][drug]["rule"]["call"]
+        note = f"rule: {'R' if rule == 'R' else 'S'}"
+        ax.text(1.04, position, note + ("" if agree else "   models disagree"),
+                va="center", fontsize=8.5,
+                color=INK_SOFT if agree else ORANGE,
+                fontweight="normal" if agree else "bold")
+
+    ax.set_yticks(range(len(drugs)))
+    ax.set_yticklabels([DISPLAY_SHORT.get(d, d.capitalize()) for d in drugs],
+                       fontsize=9)
+    ax.set_xlim(-0.02, 1.02)
+    ax.set_ylim(len(drugs) - 0.45, -0.55)
+    ax.set_xticks([0, 0.25, 0.5, 0.75, 1])
+    ax.set_xticklabels(["0%", "25%", "50%", "75%", "100%"])
+    ax.set_xlabel("Probability of resistance    "
+                  "(left of the dashed line the model calls it susceptible)",
+                  fontsize=8.5, color=INK_SOFT, labelpad=8)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.spines["bottom"].set_color(GRID)
+    ax.tick_params(axis="y", length=0)
+    ax.grid(False)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.18), ncol=len(names),
+              fontsize=8.5, frameon=False)
+    return ax
+

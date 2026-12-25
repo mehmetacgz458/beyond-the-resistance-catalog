@@ -1,25 +1,49 @@
-antibiotic,model,split,f1,balanced_accuracy
-meropenem,Rule (naive),-,0.827,0.783
-meropenem,Rule (refined),-,0.906,0.902
-meropenem,Logistic Regression,random,0.901,0.899
-meropenem,Logistic Regression,grouped,0.891,0.889
-meropenem,XGBoost,random,0.907,0.904
-meropenem,XGBoost,grouped,0.887,0.885
-ciprofloxacin,Rule (naive),-,0.843,0.788
-ciprofloxacin,Rule (refined),-,0.944,0.877
-ciprofloxacin,Logistic Regression,random,0.947,0.907
-ciprofloxacin,Logistic Regression,grouped,0.941,0.902
-ciprofloxacin,XGBoost,random,0.952,0.918
-ciprofloxacin,XGBoost,grouped,0.936,0.896
-gentamicin,Rule (naive),-,0.746,0.682
-gentamicin,Rule (refined),-,0.932,0.935
-gentamicin,Logistic Regression,random,0.919,0.923
-gentamicin,Logistic Regression,grouped,0.901,0.904
-gentamicin,XGBoost,random,0.919,0.921
-gentamicin,XGBoost,grouped,0.906,0.909
-trimethoprim-sulfamethoxazole,Rule (naive),-,0.913,0.827
-trimethoprim-sulfamethoxazole,Rule (refined),-,0.927,0.914
-trimethoprim-sulfamethoxazole,Logistic Regression,random,0.918,0.871
-trimethoprim-sulfamethoxazole,Logistic Regression,grouped,0.917,0.867
-trimethoprim-sulfamethoxazole,XGBoost,random,0.924,0.883
-trimethoprim-sulfamethoxazole,XGBoost,grouped,0.92,0.875
+dataset,antibiotic,model,split,f1,balanced_accuracy
+ncbi,meropenem,Rule (naive),-,0.827,0.783
+ncbi,meropenem,Rule (refined),-,0.906,0.902
+ncbi,meropenem,Logistic Regression,random,,0.9
+ncbi,meropenem,Logistic Regression,grouped,,0.891
+ncbi,meropenem,XGBoost,random,,0.903
+ncbi,meropenem,XGBoost,grouped,,0.887
+ncbi,ciprofloxacin,Rule (naive),-,0.843,0.788
+ncbi,ciprofloxacin,Rule (refined),-,0.944,0.877
+ncbi,ciprofloxacin,Logistic Regression,random,,0.907
+ncbi,ciprofloxacin,Logistic Regression,grouped,,0.907
+ncbi,ciprofloxacin,XGBoost,random,,0.915
+ncbi,ciprofloxacin,XGBoost,grouped,,0.898
+ncbi,gentamicin,Rule (naive),-,0.746,0.682
+ncbi,gentamicin,Rule (refined),-,0.932,0.935
+ncbi,gentamicin,Logistic Regression,random,,0.919
+ncbi,gentamicin,Logistic Regression,grouped,,0.907
+ncbi,gentamicin,XGBoost,random,,0.925
+ncbi,gentamicin,XGBoost,grouped,,0.908
+ncbi,trimethoprim-sulfamethoxazole,Rule (naive),-,0.913,0.827
+ncbi,trimethoprim-sulfamethoxazole,Rule (refined),-,0.927,0.914
+ncbi,trimethoprim-sulfamethoxazole,Logistic Regression,random,,0.87
+ncbi,trimethoprim-sulfamethoxazole,Logistic Regression,grouped,,0.87
+ncbi,trimethoprim-sulfamethoxazole,XGBoost,random,,0.881
+ncbi,trimethoprim-sulfamethoxazole,XGBoost,grouped,,0.871
+ebi,meropenem,Rule (naive),-,0.716,0.785
+ebi,meropenem,Rule (refined),-,0.937,0.951
+ebi,meropenem,Logistic Regression,random,,0.943
+ebi,meropenem,Logistic Regression,grouped,,0.938
+ebi,meropenem,XGBoost,random,,0.947
+ebi,meropenem,XGBoost,grouped,,0.937
+ebi,ciprofloxacin,Rule (naive),-,0.914,0.91
+ebi,ciprofloxacin,Rule (refined),-,0.973,0.896
+ebi,ciprofloxacin,Logistic Regression,random,,0.945
+ebi,ciprofloxacin,Logistic Regression,grouped,,0.912
+ebi,ciprofloxacin,XGBoost,random,,0.952
+ebi,ciprofloxacin,XGBoost,grouped,,0.909
+ebi,gentamicin,Rule (naive),-,0.712,0.684
+ebi,gentamicin,Rule (refined),-,0.951,0.954
+ebi,gentamicin,Logistic Regression,random,,0.958
+ebi,gentamicin,Logistic Regression,grouped,,0.953
+ebi,gentamicin,XGBoost,random,,0.961
+ebi,gentamicin,XGBoost,grouped,,0.956
+ebi,trimethoprim-sulfamethoxazole,Rule (naive),-,0.912,0.849
+ebi,trimethoprim-sulfamethoxazole,Rule (refined),-,0.592,0.701
+ebi,trimethoprim-sulfamethoxazole,Logistic Regression,random,,0.898
+ebi,trimethoprim-sulfamethoxazole,Logistic Regression,grouped,,0.879
+ebi,trimethoprim-sulfamethoxazole,XGBoost,random,,0.914
+ebi,trimethoprim-sulfamethoxazole,XGBoost,grouped,,0.872

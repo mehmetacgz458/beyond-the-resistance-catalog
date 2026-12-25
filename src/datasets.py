@@ -1,14 +1,21 @@
 """Dataset definitions.
 
-Each dataset is a cohort of isolates trained and evaluated on its own. They
-share the same antibiotics so that a model fitted to one cohort can be scored
-on another: the resistance rates differ widely between cohorts, so a model that
-only learned one cohort's lineage mix will not survive the move.
+Two datasets, collected and processed independently of one another:
 
-Cohorts are carved out of one NCBI download rather than downloaded separately,
-so the gene calling, the detection categories and the AST source are identical
-across them. A difference between two cohorts is then a difference in the
-isolates, not in how they were processed.
+  ncbi  NCBI Pathogen Detection. Gene calls from NCBI's own AMRFinderPlus runs
+        over its own assemblies.
+  ebi   The EMBL-EBI AMR portal (CABBAGE). Genomes re-assembled by EBI with
+        Shovill and re-annotated with their own AMRFinderPlus run.
+
+They share no isolate: an isolate present in both is kept only in `ncbi`. They
+share the four antibiotics and the gene naming vocabulary, because both were
+called with AMRFinderPlus, so a model fitted to one can be scored on the other
+without translating anything.
+
+That independence is what makes the pair worth having. A split of one download
+measures how a model handles a different slice of the same collection; two
+collections, assembled and annotated by different groups, measure whether it
+handles data it was not built around at all.
 """
 
 from pathlib import Path
@@ -16,67 +23,38 @@ from pathlib import Path
 import pandas as pd
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "raw"
-KLEBSIELLA = "kpneumoniae_ast_2026-11-22.tsv"
-
-
-def country_of(location) -> str:
-    """Country part of an NCBI location string.
-
-    Locations are written as "USA", "USA:Boston" or "USA: California", with the
-    separator spaced inconsistently, so the country is the part before the
-    first colon.
-    """
-    if pd.isna(location):
-        return ""
-    return str(location).split(":")[0].strip()
-
-
-def _is_usa(df: pd.DataFrame) -> pd.Series:
-    return df["Location"].map(country_of).eq("USA")
-
-
-def _has_country(df: pd.DataFrame) -> pd.Series:
-    return df["Location"].map(country_of).ne("")
-
 
 DATASETS = {
-    "global": {
-        "label": "K. pneumoniae — all locations",
-        "raw": KLEBSIELLA,
+    "ncbi": {
+        "label": "NCBI Pathogen Detection",
+        "raw": "kpneumoniae_ast_2026-11-22.tsv",
         "select": None,
-        "note": "Every isolate in the download, including the 229 with no "
-                "recorded location.",
+        "note": "1606 isolates with meropenem or ciprofloxacin AST. Gene calls "
+                "come with a detection method, and only COMPLETE and POINT "
+                "calls are kept.",
     },
-    "usa": {
-        "label": "K. pneumoniae — USA",
-        "raw": KLEBSIELLA,
-        "select": _is_usa,
-        "note": "Isolates collected in the USA. Lower resistance rates and a "
-                "narrower lineage pool than the rest of the download.",
-    },
-    "non-usa": {
-        "label": "K. pneumoniae — outside the USA",
-        "raw": KLEBSIELLA,
-        "select": lambda df: _has_country(df) & ~_is_usa(df),
-        "note": "Isolates collected outside the USA, dominated by Tunisia, "
-                "Brazil, Nigeria, Thailand, Viet Nam and Pakistan.",
+    "ebi": {
+        "label": "EMBL-EBI AMR portal",
+        "raw": "kpneumoniae_ebi_2026-12-25.tsv",
+        "select": None,
+        "note": "4818 isolates held by the EBI AMR portal, none of them in the "
+                "NCBI set, each carrying an NCBI lineage label. Only 11% have "
+                "no relative in the data, against 56% in the NCBI set.",
     },
 }
 
-DEFAULT_DATASET = "global"
+DEFAULT_DATASET = "ncbi"
 
 
 def raw_path(name: str) -> Path:
-    """Path of the download a dataset is carved out of."""
+    """Path of the download a dataset is built from."""
     return DATA_DIR / DATASETS[name]["raw"]
 
 
 def select_rows(name: str, df: pd.DataFrame) -> pd.DataFrame:
-    """Apply a dataset's cohort filter to a raw isolate table."""
+    """Apply a dataset's row filter, if it has one."""
     select = DATASETS[name]["select"]
-    if select is None:
-        return df
-    return df.loc[select(df)].reset_index(drop=True)
+    return df if select is None else df.loc[select(df)].reset_index(drop=True)
 
 
 def model_dir_for(name: str, model_root: Path) -> Path:

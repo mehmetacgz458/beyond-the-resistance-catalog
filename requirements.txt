@@ -1,10 +1,19 @@
-pandas
-numpy
-scikit-learn
-xgboost
-shap
-matplotlib
-reportlab
-streamlit
-ipykernel
-pytest
+# Versions are pinned, not floating. Gradient boosting changes its tree
+# construction between releases, so the same code on xgboost 3.4.1 and 3.5.0
+# gives probabilities that differ by a few points and occasionally a different
+# call. Every number in docs/thesis-report.md was produced with the versions
+# below; an unpinned install would quietly fail to reproduce them, which is
+# the kind of reproducibility gap this project is about.
+
+pandas==3.1.1
+numpy==2.5.5
+scikit-learn==1.9.1
+xgboost==3.4.1
+shap==0.54.1
+joblib==1.6.0
+matplotlib==3.11.2
+reportlab==5.2.0
+streamlit==1.67.0
+duckdb==2.0.1
+ipykernel==7.4.0
+pytest==9.2.0
