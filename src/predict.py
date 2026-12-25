@@ -5,6 +5,7 @@ import pandas as pd
 import shap
 
 from .data import extract_genes
+from .datasets import DEFAULT_DATASET
 from .models import ANTIBIOTICS, load_model, load_training_data
 from .rules import RULES
 
@@ -74,16 +75,26 @@ def _feature_vector(gene_set: set[str], features: list[str]) -> pd.DataFrame:
                         columns=features)
 
 
-def _explainer(drug: str, model):
-    """Cache one SHAP explainer per antibiotic."""
-    if drug not in _EXPLAINERS:
-        _EXPLAINERS[drug] = shap.TreeExplainer(model)
-    return _EXPLAINERS[drug]
+def _explainer(drug: str, dataset: str, model):
+    """Cache one SHAP explainer per antibiotic and dataset.
+
+    Keyed on both: each dataset has its own model for the same drug, and an
+    explainer built for one would return another model's attributions.
+    """
+    key = (dataset, drug)
+    if key not in _EXPLAINERS:
+        _EXPLAINERS[key] = shap.TreeExplainer(model)
+    return _EXPLAINERS[key]
 
 
-def _confidence(gene_set: set[str]) -> dict:
-    """How many training isolates look like this one (Jaccard similarity)."""
-    X = load_training_data()["X"]
+def _confidence(gene_set: set[str], dataset: str = DEFAULT_DATASET) -> dict:
+    """How many of this dataset's training isolates look like this one.
+
+    Jaccard similarity against the training isolates only. Held-out isolates
+    are excluded from the reference set, so an isolate taken from the held-out
+    list cannot match itself and be reported as familiar.
+    """
+    X = load_training_data(dataset)["X"]
     x = np.array([1 if g in gene_set else 0 for g in X.columns])
     matrix = X.to_numpy()
 
@@ -102,25 +113,32 @@ def _confidence(gene_set: set[str]) -> dict:
     }
 
 
-def predict_isolate(gene_set, antibiotics=ANTIBIOTICS, top_n: int = 5) -> dict:
-    """Run rules, models, SHAP and the confidence check for one isolate."""
+def predict_isolate(gene_set, dataset: str = DEFAULT_DATASET,
+                    antibiotics=ANTIBIOTICS, top_n: int = 5) -> dict:
+    """Run rules, models, SHAP and the confidence check for one isolate.
+
+    `dataset` chooses which cohort's models answer. The rules do not depend on
+    it: they are read from the biology, so every cohort gets the same rule call
+    and the comparison between cohorts is a comparison between models alone.
+    """
     gene_set = set(gene_set)
     result = {
+        "dataset": dataset,
         "genes_found": sorted(gene_set),
         "n_genes": len(gene_set),
-        "confidence": _confidence(gene_set),
+        "confidence": _confidence(gene_set, dataset),
         "predictions": {},
     }
 
     for drug in antibiotics:
-        bundle = load_model(drug)
+        bundle = load_model(drug, dataset)
         model, features = bundle["model"], bundle["features"]
         x = _feature_vector(gene_set, features)
 
         probability = float(model.predict_proba(x)[0, 1])
         model_call = "R" if probability >= 0.5 else "S"
 
-        shap_values = _explainer(drug, model).shap_values(x)[0]
+        shap_values = _explainer(drug, dataset, model).shap_values(x)[0]
         order = np.argsort(np.abs(shap_values))[::-1][:top_n]
         top_features = [
             {"gene": features[i],
@@ -129,7 +147,7 @@ def predict_isolate(gene_set, antibiotics=ANTIBIOTICS, top_n: int = 5) -> dict:
             for i in order if abs(shap_values[i]) > 1e-6
         ]
 
-        _, explain = RULES[drug]
+        explain = RULES[drug]
         rule_call, rule_reason = explain(gene_set)
 
         result["predictions"][drug] = {

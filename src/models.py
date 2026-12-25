@@ -5,22 +5,55 @@ from pathlib import Path
 import joblib
 from xgboost import XGBClassifier
 
-from .data import load_dataset
-from .rules import find_qrdr_genes, find_pmqr_genes
+from .data import grouped_split, load_dataset, load_raw_data, select_genes
+from .datasets import DATASETS, DEFAULT_DATASET, raw_path
+from .rules import ANTIBIOTICS, causal_genes_for
 
-ANTIBIOTICS = ["meropenem", "ciprofloxacin"]
 MODEL_DIR = Path(__file__).resolve().parent.parent / "models"
 
+# Which feature set each deployed model is trained on.
+#
+# Every drug is trained on the full gene set, deliberately and uniformly. The
+# project's central comparison is "does the model find anything the gene
+# catalogue does not already contain?", and that question can only be asked of
+# a model allowed to look outside the catalogue. Restricting meropenem to its
+# causal genes - the carbapenemases - would make the model look at exactly what
+# the rule looks at, and the comparison would answer nothing.
+#
+# This costs a little accuracy. Grouped cross-validation inside the training
+# set prefers the causal subset for meropenem (0.894 vs 0.882), ciprofloxacin
+# (tied at 0.901) and gentamicin (0.923 vs 0.887). The cost is accepted because
+# the full set is what lets the meropenem model reach the porin disruptions
+# (ompK35/ompK36) that the rule misses - the one place in this project where
+# the model demonstrably adds a mechanism the catalogue does not list.
+#
+# The causal-subset result is not discarded: it is reported as RQ3, measured on
+# the training set alone, and is the experiment that shows non-causal genes
+# carry lineage signal rather than mechanism.
+DEPLOYED_FEATURE_SET = {drug: "all" for drug in ANTIBIOTICS}
 
-def feature_set_for(drug: str, genes: list[str]) -> list[str]:
+def feature_set_for(drug: str, genes: list[str],
+                    feature_set: str | None = None) -> list[str]:
     """Columns the model for this drug is trained on.
 
-    For ciprofloxacin we use only the causal genes (QRDR + PMQR): RQ3 showed
-    this subset generalises better across lineages than the full gene set.
+    RQ3 showed that the causal subset generalises across lineages better than
+    the full gene set: dropping the non-causal genes both raised the grouped
+    score and removed almost all of the leakage. "all" and "non_causal" exist
+    so that experiment can be re-run for every drug. Passing None uses the set
+    DEPLOYED_FEATURE_SET records for this drug.
     """
-    if drug == "ciprofloxacin":
-        return find_qrdr_genes(genes) + find_pmqr_genes(genes)
-    return list(genes)
+    genes = list(genes)
+    if feature_set is None:
+        feature_set = DEPLOYED_FEATURE_SET[drug]
+    causal = causal_genes_for(drug, genes)
+    if feature_set == "causal":
+        return causal
+    if feature_set == "all":
+        return genes
+    if feature_set == "non_causal":
+        remaining = set(causal)
+        return [g for g in genes if g not in remaining]
+    raise ValueError(f"Unknown feature set {feature_set!r}")
 
 
 def make_model() -> XGBClassifier:
@@ -37,31 +70,88 @@ def make_model() -> XGBClassifier:
     )
 
 
-def train_and_save(raw_path: str, model_dir: Path = MODEL_DIR) -> None:
-    """Train one model per antibiotic and store it with its feature list."""
-    X, y, groups, genes = load_dataset(raw_path, ANTIBIOTICS)
-    model_dir.mkdir(exist_ok=True)
+def shared_gene_list(dataset: str = "global", min_isolates: int = 10) -> list[str]:
+    """The feature space every cohort's models are built in.
 
+    Taken from the full download, not from each cohort, so that a model fitted
+    to one cohort can be applied to another without re-aligning columns.
+    """
+    return select_genes(load_raw_data(raw_path(dataset)), min_isolates)
+
+
+def train_and_save(dataset: str = "global", model_root: Path = MODEL_DIR,
+                   test_size: float = 0.2, seed: int = 0,
+                   genes: list[str] | None = None) -> None:
+    """Train one model per antibiotic for one dataset and store them.
+
+    Training uses the training lineages only. The held-out isolates are the
+    ones the interface offers for inspection, so every isolate a reader can
+    click on is one no model was fitted to.
+    """
+    spec = DATASETS[dataset]
+    genes = genes if genes is not None else shared_gene_list()
+    X, y, groups, genes = load_dataset(raw_path(dataset), ANTIBIOTICS,
+                                      select=spec["select"], genes=genes)
+    train_ids, test_ids = grouped_split(groups, test_size, seed)
+    model_dir = model_root / dataset
+    model_dir.mkdir(parents=True, exist_ok=True)
+
+    print(f"[{dataset}] {len(X)} isolates, {groups.nunique()} lineage groups")
     for drug in ANTIBIOTICS:
-        mask = y[drug].notna()
+        labelled = y.index[y[drug].notna()]
+        fit_ids = labelled.intersection(train_ids)
         features = feature_set_for(drug, genes)
-        model = make_model().fit(X.loc[mask, features],
-                                 y.loc[mask, drug].astype(int))
+        model = make_model().fit(X.loc[fit_ids, features],
+                                 y.loc[fit_ids, drug].astype(int))
         joblib.dump(
-            {"model": model, "features": features, "antibiotic": drug},
+            {"model": model, "features": features, "antibiotic": drug,
+             "dataset": dataset, "feature_set": DEPLOYED_FEATURE_SET[drug],
+             "n_train": len(fit_ids),
+             "resistant_rate": round(float(y.loc[fit_ids, drug].mean()), 3)},
             model_dir / f"{drug}.joblib",
         )
-        print(f"{drug:<16} {int(mask.sum())} isolates, {len(features)} features")
+        n_test = len(labelled.intersection(test_ids))
+        print(f"  {drug:<32} train {len(fit_ids):>5}  held-out {n_test:>4}  "
+              f"{len(features):>4} features")
 
-    joblib.dump({"X": X, "genes": genes}, model_dir / "training_data.joblib")
-    print("training data saved for the confidence check")
+    # "X" is the reference set the confidence check compares an uploaded isolate
+    # against, so it holds training isolates only. With every isolate in it, a
+    # held-out isolate matched itself and was reported as having a similar
+    # isolate in training.
+    joblib.dump(
+        {"X": X.loc[train_ids], "genes": genes, "groups": groups,
+         "X_all": X, "y_all": y,
+         "train_isolates": list(train_ids), "test_isolates": list(test_ids),
+         "split": {"test_size": test_size, "seed": seed,
+                   "grouped_on": "SNP cluster"}},
+        model_dir / "training_data.joblib",
+    )
+    print(f"  split: {len(train_ids)} train / {len(test_ids)} held-out "
+          f"(grouped on SNP cluster, seed {seed})\n")
 
 
-def load_model(drug: str, model_dir: Path = MODEL_DIR) -> dict:
-    """Load a saved model bundle: {'model', 'features', 'antibiotic'}."""
-    return joblib.load(model_dir / f"{drug}.joblib")
+def train_all(model_root: Path = MODEL_DIR, **kwargs) -> None:
+    """Train every dataset in the registry against one shared feature space."""
+    genes = shared_gene_list()
+    for dataset in DATASETS:
+        train_and_save(dataset, model_root, genes=genes, **kwargs)
 
 
-def load_training_data(model_dir: Path = MODEL_DIR) -> dict:
-    """Load the stored training matrix used for similarity checks."""
-    return joblib.load(model_dir / "training_data.joblib")
+def load_model(drug: str, dataset: str = DEFAULT_DATASET,
+               model_root: Path = MODEL_DIR) -> dict:
+    """Load one saved model bundle for one dataset."""
+    return joblib.load(model_root / dataset / f"{drug}.joblib")
+
+
+def load_training_data(dataset: str = DEFAULT_DATASET,
+                       model_root: Path = MODEL_DIR) -> dict:
+    """Load a dataset's stored matrices: the training reference set used by the
+    confidence check, the full matrix and labels, and the held-out isolate list.
+    """
+    return joblib.load(model_root / dataset / "training_data.joblib")
+
+
+def available_datasets(model_root: Path = MODEL_DIR) -> list[str]:
+    """Datasets that have been trained and can be offered in the interface."""
+    return [name for name in DATASETS
+            if (model_root / name / "training_data.joblib").exists()]

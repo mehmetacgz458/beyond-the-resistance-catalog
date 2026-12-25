@@ -4,6 +4,7 @@ scikit-learn
 xgboost
 shap
 matplotlib
+reportlab
 streamlit
 ipykernel
 pytest

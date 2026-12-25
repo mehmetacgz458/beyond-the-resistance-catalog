@@ -138,6 +138,28 @@ def _described_as_absent(text: str, gene: str) -> bool:
         re.search(NEGATION, s, flags=re.IGNORECASE) for s in naming)
 
 
+# A drug appears in a report under whichever name the writer reached for.
+# The check has to find the sentence whatever that name was, or it scores a
+# report faithful for a call it never looked at.
+DRUG_ALIASES = {
+    "meropenem": ["meropenem"],
+    "ciprofloxacin": ["ciprofloxacin", "cipro"],
+    "gentamicin": ["gentamicin", "gentamycin"],
+    "trimethoprim-sulfamethoxazole": [
+        "trimethoprim-sulfamethoxazole", "trimethoprim/sulfamethoxazole",
+        "trimethoprim and sulfamethoxazole", "trimethoprim", "sulfamethoxazole",
+        "tmp-smx", "tmp/smx", "co-trimoxazole", "cotrimoxazole", "sxt",
+    ],
+}
+
+
+def _drug_pattern(drug: str) -> re.Pattern:
+    """Match any name this drug is commonly written under."""
+    names = DRUG_ALIASES.get(drug, [drug])
+    alternatives = "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True))
+    return re.compile(rf"(?<!\w)(?:{alternatives})(?!\w)", re.IGNORECASE)
+
+
 def check_faithfulness(report_text: str, result: dict,
                        vocabulary: list[str]) -> dict:
     """RQ4: does the report stay inside the facts it was given?
@@ -166,15 +188,23 @@ def check_faithfulness(report_text: str, result: dict,
     absent_as_present = sorted(
         g for g in absent_mentioned if not _described_as_absent(report_text, g))
 
+    # A drug is written under several names, and a window built from the
+    # canonical spelling alone misses the sentence that discusses it. Earlier
+    # versions of this check under-reported for exactly this reason: a report
+    # saying "TMP-SMX will be effective" matched no window and was scored as
+    # faithful.
     # A model can state the call without the word "resistant": saying a drug
     # "will be effective" about an R prediction is the same error.
     says_resistant = r"resistant|diren[cç]|\bineffective\b|not (be )?effective"
     says_susceptible = r"susceptible|duyarl|\beffective\b|\bsensitive\b"
 
-    call_errors = []
+    call_errors, not_discussed = [], []
     for drug, p in result["predictions"].items():
+        pattern = _drug_pattern(drug)
         window = " ".join(s for s in re.split(r"(?<=[.!?])\s+", report_text)
-                          if drug.lower() in s.lower())
+                          if pattern.search(s))
+        if not window:
+            not_discussed.append(drug)
         said_r = bool(re.search(says_resistant, window, re.IGNORECASE))
         said_s = bool(re.search(says_susceptible, window, re.IGNORECASE))
         expected_r = p["model"]["call"] == "R"
@@ -195,6 +225,7 @@ def check_faithfulness(report_text: str, result: dict,
         "error_rate": round(
             (len(unsupported) + len(absent_as_present)) / max(len(mentioned), 1), 3),
         "call_mismatches": call_errors,
+        "drugs_not_discussed": not_discussed,
         "confidence_level_stated": level_stated,
         "disclaimer_present": DISCLAIMER[:30].lower() in report_text.lower(),
     }

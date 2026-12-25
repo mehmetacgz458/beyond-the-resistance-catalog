@@ -1,0 +1,17 @@
+antibiotic,stage,balanced_accuracy,gain
+meropenem,1. Naive rule,0.783,
+meropenem,2. Refined rule,0.902,0.119
+meropenem,"3. XGBoost, causal genes, grouped CV",0.896,-0.006
+meropenem,"4. XGBoost, causal genes, random CV",0.896,0.0
+ciprofloxacin,1. Naive rule,0.788,
+ciprofloxacin,2. Refined rule,0.877,0.089
+ciprofloxacin,"3. XGBoost, causal genes, grouped CV",0.907,0.03
+ciprofloxacin,"4. XGBoost, causal genes, random CV",0.92,0.013
+gentamicin,1. Naive rule,0.682,
+gentamicin,2. Refined rule,0.935,0.253
+gentamicin,"3. XGBoost, causal genes, grouped CV",0.93,-0.005
+gentamicin,"4. XGBoost, causal genes, random CV",0.926,-0.004
+trimethoprim-sulfamethoxazole,1. Naive rule,0.827,
+trimethoprim-sulfamethoxazole,2. Refined rule,0.914,0.087
+trimethoprim-sulfamethoxazole,"3. XGBoost, causal genes, grouped CV",0.899,-0.015
+trimethoprim-sulfamethoxazole,"4. XGBoost, causal genes, random CV",0.901,0.002

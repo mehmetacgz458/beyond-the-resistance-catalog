@@ -1,0 +1,13 @@
+antibiotic,feature_set,n_features,random_cv,grouped_cv,leakage
+meropenem,Causal only (8 features),8,0.896,0.896,-0.0
+meropenem,Non-causal only (152 features),152,0.859,0.844,-0.015
+meropenem,All genes (160 features),160,0.904,0.885,-0.019
+ciprofloxacin,Causal only (19 features),19,0.92,0.907,-0.013
+ciprofloxacin,Non-causal only (141 features),141,0.868,0.853,-0.015
+ciprofloxacin,All genes (160 features),160,0.918,0.896,-0.022
+gentamicin,Causal only (8 features),8,0.926,0.93,0.004
+gentamicin,Non-causal only (152 features),152,0.845,0.763,-0.082
+gentamicin,All genes (160 features),160,0.921,0.909,-0.012
+trimethoprim-sulfamethoxazole,Causal only (13 features),13,0.901,0.899,-0.003
+trimethoprim-sulfamethoxazole,Non-causal only (147 features),147,0.855,0.831,-0.025
+trimethoprim-sulfamethoxazole,All genes (160 features),160,0.883,0.875,-0.008

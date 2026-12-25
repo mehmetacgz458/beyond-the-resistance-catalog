@@ -1,9 +1,11 @@
-"""Streamlit demo for the Beyond the Resistance Catalog project."""
+"""Streamlit interface for the Beyond the Resistance Catalog project."""
 
+import io
 import json
 import sys
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
 
@@ -11,24 +13,57 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from src.data import load_raw_data, parse_pairs
-from src.llm import generate_report, check_faithfulness
-from src.models import load_training_data
-from src.predict import (predict_isolate, genes_from_dataset,
-                         genes_from_amrfinder_tsv)
-
-RAW_PATH = ROOT / "data" / "raw" / "kpneumoniae_ast_2026-11-22.tsv"
+from src.datasets import DATASETS, DEFAULT_DATASET, raw_path
+from src.figures import shap_bar
+from src.llm import check_faithfulness, generate_report
+from src.models import available_datasets, load_model, load_training_data
+from src.predict import (genes_from_amrfinder_tsv, genes_from_dataset,
+                         predict_isolate)
+from src.report_pdf import build_pdf
+from src.rules import DISPLAY_NAMES
 
 st.set_page_config(page_title="Beyond the Resistance Catalog", layout="wide")
 
 
-@st.cache_data
-def get_raw():
-    return load_raw_data(RAW_PATH)
+@st.cache_data(show_spinner=False)
+def get_raw(dataset: str) -> pd.DataFrame:
+    return load_raw_data(raw_path(dataset))
 
 
-@st.cache_data
-def get_vocabulary():
-    return list(load_training_data()["genes"])
+@st.cache_data(show_spinner=False)
+def get_bundle(dataset: str) -> dict:
+    """Held-out isolate list, gene vocabulary and per-model metadata."""
+    stored = load_training_data(dataset)
+    return {
+        "test_isolates": stored["test_isolates"],
+        "genes": list(stored["genes"]),
+        "n_train": len(stored["train_isolates"]),
+        "split": stored["split"],
+        "models": {drug: {k: v for k, v in load_model(drug, dataset).items()
+                          if k != "model"}
+                   for drug in DISPLAY_NAMES},
+    }
+
+
+@st.cache_data(show_spinner=False)
+def held_out_menu(dataset: str) -> tuple[list[str], dict[str, int]]:
+    """Held-out isolates, the ones with laboratory results first.
+
+    An isolate whose AST phenotypes are all "not determined" has nothing to
+    check a prediction against, so it makes a poor demonstration. They stay in
+    the list - they are legitimate held-out isolates - but they sort last and
+    say so.
+    """
+    raw = get_raw(dataset)
+    tested = set(get_bundle(dataset)["test_isolates"])
+    counts = {}
+    for biosample, cell in zip(raw["BioSample"], raw["AST phenotypes"]):
+        if biosample in tested:
+            calls = parse_pairs(cell)
+            counts[biosample] = sum(1 for drug in DISPLAY_NAMES
+                                    if calls.get(drug) in ("R", "S"))
+    order = sorted(counts, key=lambda b: (-counts[b], b))
+    return order, counts
 
 
 @st.cache_data(show_spinner=False)
@@ -37,104 +72,219 @@ def cached_report(result_json: str, backend: str, model: str | None) -> str:
     return generate_report(json.loads(result_json), backend=backend, model=model)
 
 
-st.title("Beyond the Resistance Catalog")
-st.caption("Soy sızıntısına dayanıklı antibiyotik direnci tahmini "
-           "ve LLM destekli yorumlama")
+def call_label(letter: str) -> str:
+    return "Resistant" if letter == "R" else "Susceptible"
 
-with st.sidebar:
-    st.header("Girdi")
-    mode = st.radio("Kaynak", ["Veri setinden izolat", "AMRFinderPlus .tsv yükle"])
 
-    gene_set, true_ast, label = None, None, ""
+# --------------------------------------------------------------------------
+# Sidebar
+# --------------------------------------------------------------------------
 
-    if mode == "Veri setinden izolat":
-        df = get_raw()
-        options = df["BioSample"].tolist()
-        biosample = st.selectbox("BioSample", options, index=0)
-        gene_set = genes_from_dataset(df, biosample)
-        row = df.loc[df["BioSample"] == biosample].iloc[0]
-        true_ast = parse_pairs(row["AST phenotypes"])
-        label = biosample
-    else:
-        uploaded = st.file_uploader("AMRFinderPlus çıktısı (.tsv)", type=["tsv", "txt"])
-        if uploaded is not None:
-            gene_set = genes_from_amrfinder_tsv(uploaded)
-            label = uploaded.name
-
-    st.header("LLM")
-    backend = st.selectbox("Arka uç", ["template", "ollama", "anthropic"])
-    model_name = None
-    if backend == "ollama":
-        model_name = st.text_input("Model", value="llama3.2:3b")
-    st.caption("template = LLM'siz şablon, her zaman çalışır")
-
-if not gene_set:
-    st.info("Soldan bir izolat seçin veya bir AMRFinderPlus dosyası yükleyin.")
+trained = available_datasets()
+if not trained:
+    st.error("No trained models found. Run `python -c \"from src.models import "
+             "train_all; train_all()\"` first.")
     st.stop()
 
-result = predict_isolate(gene_set)
-conf = result["confidence"]
+with st.sidebar:
+    st.header("Model")
+    dataset = st.selectbox(
+        "Training cohort",
+        trained,
+        index=trained.index(DEFAULT_DATASET) if DEFAULT_DATASET in trained else 0,
+        format_func=lambda name: DATASETS[name]["label"],
+    )
+    st.caption(DATASETS[dataset]["note"])
 
-col1, col2, col3 = st.columns(3)
-col1.metric("Tespit edilen gen", result["n_genes"])
-col2.metric("Güven", conf["level"])
-col3.metric("Benzer izolat (eğitimde)", conf["n_similar_in_training"])
+    bundle = get_bundle(dataset)
+    st.caption(f"{bundle['n_train']} training isolates · "
+               f"{len(bundle['test_isolates'])} held out · "
+               f"split on {bundle['split']['grouped_on']}")
 
-if conf["level"] == "low":
-    st.warning("Eğitim verisinde bu izolata benzeyen örnek az. "
-               "Model görmediği bir soyla karşılaşmış olabilir, tahmine temkinli yaklaşın.")
-if mode == "Veri setinden izolat":
-    st.caption("Not: seçilen izolat eğitim verisinin içindedir, "
-               "bu yüzden tahmin iyimser okunmalıdır.")
+    st.divider()
+    st.header("Isolate")
+    source = st.radio("Source",
+                      ["Held-out isolate", "Upload AMRFinderPlus .tsv"],
+                      label_visibility="collapsed")
+
+    gene_set, lab_result, title = None, None, ""
+
+    if source == "Held-out isolate":
+        raw = get_raw(dataset)
+        options, ast_counts = held_out_menu(dataset)
+        biosample = st.selectbox(
+            "BioSample", options,
+            format_func=lambda b: (f"{b}  ·  {ast_counts[b]} lab result"
+                                   f"{'' if ast_counts[b] == 1 else 's'}"))
+        gene_set = genes_from_dataset(raw, biosample)
+        row = raw.loc[raw["BioSample"] == biosample].iloc[0]
+        lab_result = parse_pairs(row["AST phenotypes"])
+        title = biosample
+        st.caption("Held-out isolates only. No model on this page was fitted "
+                   "to any of them, and neither were their close relatives. "
+                   "Isolates with the most laboratory results are listed "
+                   "first, since those are the ones a prediction can be "
+                   "checked against.")
+    else:
+        uploaded = st.file_uploader("AMRFinderPlus report", type=["tsv", "txt"])
+        if uploaded is not None:
+            gene_set = genes_from_amrfinder_tsv(uploaded)
+            title = uploaded.name
+
+    st.divider()
+    st.header("Report")
+    backend = st.selectbox("Language model", ["template", "ollama", "anthropic"])
+    model_name = None
+    if backend == "ollama":
+        model_name = st.text_input("Model name", value="llama3.2:3b")
+    st.caption("`template` writes the report without a language model and "
+               "always works.")
+
+
+# --------------------------------------------------------------------------
+# Main
+# --------------------------------------------------------------------------
+
+st.title("Beyond the Resistance Catalog")
+st.caption("Antibiotic resistance prediction measured against the known "
+           "resistance genes, with lineage leakage controlled")
+
+if not gene_set:
+    st.info("Pick a held-out isolate or upload an AMRFinderPlus report to start.")
+    st.stop()
+
+result = predict_isolate(gene_set, dataset=dataset)
+confidence = result["confidence"]
+
+head = st.columns([2, 1, 1, 1])
+head[0].metric("Isolate", title)
+head[1].metric("Resistance genes found", result["n_genes"])
+head[2].metric("Confidence", confidence["level"].capitalize())
+head[3].metric("Similar isolates in training",
+               confidence["n_similar_in_training"])
+
+if confidence["level"] == "low":
+    st.warning(
+        "Few training isolates resemble this one, so the model is "
+        "extrapolating. The rule does not depend on training data and is the "
+        "steadier read here.")
 
 st.divider()
 
-columns = st.columns(len(result["predictions"]))
-for column, (drug, pred) in zip(columns, result["predictions"].items()):
-    with column:
-        st.subheader(drug.capitalize())
+# --- Summary table ---------------------------------------------------------
 
-        call = "DİRENÇLİ" if pred["model"]["call"] == "R" else "DUYARLI"
-        st.markdown(f"### {call}")
-        st.progress(pred["model"]["probability"],
-                    text=f"Direnç olasılığı {pred['model']['probability']:.0%}")
+st.subheader("Summary")
 
-        st.markdown(f"**Kural:** {pred['rule']['call']} — {pred['rule']['reason']}")
+rows = []
+for drug, pred in result["predictions"].items():
+    rows.append({
+        "Antibiotic": DISPLAY_NAMES[drug],
+        "Laboratory (AST)": call_label(lab_result[drug])
+                            if lab_result and drug in lab_result else "—",
+        "Rule": call_label(pred["rule"]["call"]),
+        "Model": call_label(pred["model"]["call"]),
+        "Resistance probability": pred["model"]["probability"],
+        "Agree": "yes" if pred["agreement"] else "no",
+    })
 
-        if pred["agreement"]:
-            st.success("Kural ve model aynı sonuçta")
-        else:
-            st.error("Kural ve model ayrışıyor — dikkatle yorumlayın")
+st.dataframe(
+    pd.DataFrame(rows), hide_index=True, use_container_width=True,
+    column_config={
+        "Resistance probability": st.column_config.ProgressColumn(
+            "Resistance probability", min_value=0.0, max_value=1.0,
+            format="%.0f%%"),
+    },
+)
 
-        if true_ast and drug in true_ast:
-            st.info(f"Laboratuvar sonucu (AST): **{true_ast[drug]}**")
-
-        st.markdown("**Karara en çok etki eden genler**")
-        st.dataframe(
-            pd.DataFrame(pred["top_features"]).assign(
-                durum=lambda d: d["present"].map({1: "var", 0: "yok"})
-            )[["gene", "durum", "shap"]],
-            hide_index=True, use_container_width=True,
-        )
+disagreements = [r["Antibiotic"] for r in rows if r["Agree"] == "no"]
+if disagreements:
+    st.info(f"Rule and model disagree on: {', '.join(disagreements)}. "
+            "The detail tabs below show which genes moved the model.")
 
 st.divider()
-st.subheader("Rapor")
 
-with st.spinner("Rapor oluşturuluyor..."):
+# --- Per-antibiotic detail -------------------------------------------------
+
+st.subheader("What drove each prediction")
+
+tabs = st.tabs([DISPLAY_NAMES[d] for d in result["predictions"]])
+for tab, (drug, pred) in zip(tabs, result["predictions"].items()):
+    with tab:
+        left, right = st.columns([3, 2])
+
+        with left:
+            if pred["top_features"]:
+                figure, axis = plt.subplots(
+                    figsize=(6.4, max(1.8, 0.45 * len(pred["top_features"]) + 1)))
+                shap_bar(pred["top_features"], drug,
+                         pred["model"]["probability"], ax=axis)
+                st.pyplot(figure, use_container_width=True)
+                plt.close(figure)
+            else:
+                st.caption("No gene moved this prediction measurably.")
+
+        with right:
+            st.markdown(f"**Rule — {call_label(pred['rule']['call'])}**")
+            st.markdown(pred["rule"]["reason"])
+            st.markdown(f"**Model — {call_label(pred['model']['call'])}** "
+                        f"({pred['model']['probability']:.0%} resistant)")
+            if lab_result and drug in lab_result:
+                st.markdown(f"**Laboratory — {call_label(lab_result[drug])}**")
+            meta = bundle["models"][drug]
+            st.caption(f"Trained on {meta['n_train']} isolates from "
+                       f"{DATASETS[dataset]['label']}, "
+                       f"{len(meta['features'])} gene features. "
+                       f"{meta['resistant_rate']:.0%} of them were resistant.")
+
+st.divider()
+
+# --- Narrative report ------------------------------------------------------
+
+st.subheader("Written report")
+
+with st.spinner("Writing the report…"):
     report = cached_report(json.dumps(result, sort_keys=True), backend, model_name)
 st.write(report)
 
-with st.expander("Rapor sadakat kontrolü (RQ4)"):
-    check = check_faithfulness(report, result, vocabulary=get_vocabulary())
-    st.json(check)
-    if check["unsupported_genes"]:
-        st.error(f"Raporda izolatta bulunmayan gen(ler) geçiyor: "
-                 f"{', '.join(check['unsupported_genes'])}")
-    elif check["call_mismatches"]:
-        st.error(f"Rapor şu antibiyotiklerde modelle çelişiyor: "
-                 f"{', '.join(check['call_mismatches'])}")
-    else:
-        st.success("Rapor verilen bilgilerin dışına çıkmadı.")
+# Computed outside the expander: the PDF below needs it whether or not the
+# reader opens the panel.
+check = check_faithfulness(report, result, vocabulary=bundle["genes"])
 
-with st.expander("Ham tahmin çıktısı (JSON)"):
+with st.expander("Faithfulness check (RQ4)"):
+    st.caption("Checks the written report against the numbers it was given: "
+               "genes it names that the isolate does not carry, calls that "
+               "contradict the model, and antibiotics it failed to discuss.")
+    if check["unsupported_genes"]:
+        st.error("Names genes the isolate does not carry: "
+                 + ", ".join(check["unsupported_genes"]))
+    elif check["call_mismatches"]:
+        st.error("Contradicts the model on: " + ", ".join(check["call_mismatches"]))
+    elif check["drugs_not_discussed"]:
+        st.warning("Does not discuss: " + ", ".join(
+            DISPLAY_NAMES[d] for d in check["drugs_not_discussed"]))
+    else:
+        st.success("The report stayed within what it was given.")
+    st.json(check)
+
+st.divider()
+
+# --- Download --------------------------------------------------------------
+
+st.subheader("Take it away")
+st.caption("A PDF with the summary, the SHAP charts, the same isolate scored "
+           "by every cohort's model, and a note on how the numbers were made.")
+
+pdf_buffer = io.BytesIO()
+build_pdf(result, pdf_buffer, title=title, lab_result=lab_result,
+          report_text=report, faithfulness=check, gene_set=gene_set)
+
+st.download_button(
+    "Download the report (PDF)",
+    data=pdf_buffer.getvalue(),
+    file_name=f"resistance-report-{title.replace('.tsv', '')}-{dataset}.pdf",
+    mime="application/pdf",
+    type="primary",
+)
+
+with st.expander("Raw prediction output (JSON)"):
     st.json(result)
