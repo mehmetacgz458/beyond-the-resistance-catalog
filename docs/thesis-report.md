@@ -625,27 +625,98 @@ both pipelines call them alike.
 
 ## 7. Results — RQ4: faithfulness of the language model report
 
-Twenty isolates were passed through the language model layer and the generated
-reports checked automatically against the structured input.
+Twenty held-out isolates were passed through the language model layer
+(`llama3.2:3b`, served locally by Ollama) and the generated reports checked
+automatically against the structured input they were built from.
 
 | Measure | Result |
 |---|---|
 | Reports generated | 20 / 20 |
 | Genes invented (not in the prompt) | **0%** |
-| Genes listed as absent, stated as present | **30%** |
-| Resistance call contradicting the model | **15%** |
+| Genes listed as absent, stated as present | **10%** |
+| Resistance call contradicting the model | **20%** |
 | Confidence level stated | 90% |
-| Disclaimer present | 90% |
+| Disclaimer present | 95% |
+| Mean genes named per report | 4.1 |
 
-The model does not fabricate gene names. Its failure mode is narrower: the
-prompt lists the top SHAP features with a `present: 0` or `present: 1` flag, and
-30% of reports read a `present: 0` entry as a gene the isolate carries. The 15%
-call-reversal rate is the more serious error. **The layer is not suitable for
-unsupervised use**, which is why the interface displays the check beside every
-report.
+**The model does not fabricate gene names.** Every gene named in all twenty
+reports had been supplied in the prompt. The failures are of a different kind,
+and the more serious one is the call reversal: in four of twenty reports the
+text states the opposite of the prediction it was given. Two examples, quoted
+from `results/rq4_faithfulness.csv`:
 
-This is a pilot on 20 isolates and one local model, not a measurement of
-language models in general.
+> "...predicted to be **susceptible to ciprofloxacin** due to the presence of
+> two QRDR mutations: gyrA_S83I and parC_S80I."
+
+The model was given `R`. The sentence contradicts itself as well as the data:
+two QRDR mutations are the textbook indication of resistance, and the same
+report goes on to quote the rule's call of `R` and describe the two as
+agreeing.
+
+> "Gentamicin is predicted to be resistant due to the presence of the
+> aac(6')-Ib-cr5 gene, **which acts against gentamicin**."
+
+This one is from the earlier sampling run. The model was given `S`, and the
+biology is wrong in exactly the place the refined rule is careful: AAC(6')
+enzymes act on amikacin, tobramycin and kanamycin, not on gentamicin.
+Distinguishing them is the whole content of section 2.3. **The interpretation
+layer does not know the biology the rule layer encodes**, and nothing in a
+fluent paragraph signals which of the two is speaking.
+
+### The measurement had to be fixed before it could be reported
+
+Three faults were found in the check itself, two of them while preparing this
+section.
+
+**A negated phrase was read as its opposite.** `"not expected to be
+effective"` contains the word `effective`, which the susceptible pattern
+matched, so a report that correctly described a resistant prediction was
+counted as contradicting it. Negated forms are now recognised and removed
+before the susceptible patterns run.
+
+**The noun form was missed.** `"the model predicts susceptibility"` states the
+call as plainly as `"susceptible"` does, but the word boundary after
+`susceptible` does not match it. One report in the sample was flagged for that
+reason alone.
+
+**The measurement was not reproducible.** Generation sampled at temperature
+0.3, and two runs over the same twenty isolates with the same seed returned
+30% and 40% for the same figure. A ten-point swing from sampling alone, on a
+number this report quotes, in a study whose subject is reproducibility.
+Temperature is now 0. Two isolates in the sample with identical gene profiles
+produce byte-identical reports, which is the behaviour a fixed seed should
+have had from the start.
+
+**All four flags in the final run were then confirmed by reading the reports.**
+The per-isolate table stores the full text of every report and the model's
+calls beside it, so the rate above can be checked rather than taken on trust —
+and auditing it by hand is what found the second fault.
+
+### What this does and does not establish
+
+This is a pilot: twenty isolates, one small local model, one prompt. The rates
+are indicative, not precise; with n = 20 the resolution is five percentage
+points, so a single report moves the figure. It is not a measurement of
+language models in general, and a frontier model would likely behave
+differently — that comparison is the obvious next experiment and costs very
+little to run.
+
+What it does establish is narrower and sufficient for the argument: **the
+layer is not suitable for unsupervised use.** One report in five states the
+wrong call, in confident prose, about a prediction the system itself got
+right. This is the project's own thesis turned on its last component — the
+most convincing-looking part of the system is the least reliable, and the only
+reason its error rate is known at all is that it was measured. The interface
+displays the check beside every report for that reason.
+
+The check is heuristic and its limits should be stated. It matches gene names
+and a small vocabulary of resistance, susceptibility and negation phrases
+against the report text. It cannot see a paraphrase that names no gene, it
+verifies stated facts rather than reasoning, and it treats the two directions
+asymmetrically: the susceptible patterns match word families, the resistant
+patterns do not. A report that says both things about one drug is counted as a
+contradiction, which on this sample was the correct call every time it
+happened.
 
 ---
 
@@ -684,6 +755,27 @@ held-out isolate matched itself and was reported as familiar.
 **The dilution claim.** Section 3.3 originally concluded that leakage is diluted
 by singletons and that a denser dataset would show −0.140. The second dataset
 contradicted it, and the explanation was corrected to lineage count.
+
+**The negation blind spot.** The call-mismatch check read `"not expected to be
+effective"` as a susceptible claim, because the phrase contains the word
+`effective`. Reports that correctly described a resistant prediction were
+counted as contradicting it, which inflated the rate this report quotes.
+
+**The missing noun.** The same check matched `susceptible` but not
+`susceptibility`, and flagged a report for a call it had stated correctly.
+This one was found by reading the flagged reports rather than by a test — and
+it could only be read because the per-isolate table had just started storing
+them.
+
+**Sampling in the measurement.** Report generation ran at temperature 0.3, so
+two RQ4 runs over the same isolates with the same seed returned 30% and 40%
+for the same figure. The seed controlled which isolates were sampled and
+nothing about what was then generated from them.
+
+**The RQ4 sample.** `measure_faithfulness` took a file path but always scored
+with the default dataset's models and gene vocabulary, so passing it the EBI
+download would have measured EBI isolates against NCBI models. It now takes a
+dataset name and samples held-out isolates only.
 
 ---
 

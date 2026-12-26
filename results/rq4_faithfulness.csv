@@ -1,190 +1,171 @@
 dataset,biosample,llm_failed,genes_mentioned,n_invented,invented_genes,n_absent_as_present,absent_as_present,n_absent_negated,error_rate,n_call_mismatches,call_mismatches,confidence_level_stated,disclaimer_present,report_chars,model_calls,report
-ncbi,SAMN04014950,False,7,0,,0,,0,0.0,0,,True,True,1634,meropenem=S; ciprofloxacin=R; gentamicin=R; trimethoprim-sulfamethoxazole=R,"**Bacterial Isolate Analysis**
-
-The bacterial isolate in question has been analyzed for its resistance to several antibiotics. The predictions are based on a combination of a rule-based approach and a machine learning model.
-
-The model predicts that meropenem will be effective against this isolate, as no known carbapenemase gene is present. This is in agreement with the rule-based approach, which also calls for meropenem to be effective. The top features contributing to this prediction include the presence of genes aac(6')-Ib-cr5, blaCTX-M-15, tet(D), and catA2.
-
-In contrast, the model predicts that ciprofloxacin will be ineffective against this isolate, due to the presence of two QRDR mutations: gyrA_S83I and parC_S80I. This prediction is also in agreement with the rule-based approach, which calls for ciprofloxacin resistance. The top features contributing to this prediction include the presence of these two genes, as well as qnrB1.
-
-The model also predicts that gentamicin and trimethoprim-sulfamethoxazole will be ineffective against this isolate, due to the presence of gentamicin-active enzymes and both halves of the trimethoprim-sulfamethoxazole combination being defeated. These predictions are in agreement with the rule-based approach, which calls for resistance to both antibiotics.
-
-**Confidence Level**
-
-The confidence level for these predictions is ""medium"", indicating that the model is moderately confident in its predictions. The confidence level is based on a training set of 5 similar isolates, with a maximum similarity of 0.773.
-
-**This is a research tool and must not be used for clinical decisions"
-ncbi,SAMN02138590,False,2,0,,0,,0,0.0,1,meropenem,True,False,1600,meropenem=S; ciprofloxacin=S; gentamicin=S; trimethoprim-sulfamethoxazole=R,"**Bacterial Isolate Analysis Report**
-
-**Data Source:** NCBI dataset
+ncbi,SAMN04014950,False,7,0,,0,,0,0.0,0,,True,True,807,meropenem=S; ciprofloxacin=R; gentamicin=R; trimethoprim-sulfamethoxazole=R,"**Bacterial Isolate Analysis Report**
 
 **Prediction Results:**
 
-* **Meropenem:** The model predicts the isolate is resistant (R) due to the presence of the blaKPC-4 gene. However, the rule disagrees, predicting susceptibility (S) with a probability of 0.045. The confidence level is low, indicating a high degree of uncertainty.
-* **Ciprofloxacin:** The model predicts the isolate is susceptible (S) due to the absence of QRDR mutations and the PMQR gene. The rule agrees, predicting susceptibility with a probability of 0.121. The confidence level is high, indicating a high degree of confidence in this prediction.
-* **Gentamicin:** The model predicts the isolate is susceptible (S) despite the presence of the aac(3)-Ib gene. However, the rule disagrees, predicting resistance (R) due to the presence of the gentamicin-active enzyme. The confidence level is low, indicating a high degree of uncertainty.
-* **Trimethoprim-sulfamethoxazole:** The model predicts the isolate is resistant (R) due to the presence of both the dfrA14 (trimethoprim) and sul1 (sulfamethoxazole) genes. The rule agrees, predicting resistance with a probability of 0.942. The confidence level is high, indicating a high degree of confidence in this prediction.
+| Antibiotic | Rule Call | Model Call | Probability | Reason |
+| --- | --- | --- | --- | --- |
+| Meropenem | S | S | 0.125 | No known carbapenemase gene found |
+| Ciprofloxacin | R | R | 0.999 | 2 QRDR mutations present: gyrA_S83I, parC_S80I |
+| Gentamicin | R | R | 1.0 | Gentamicin-active enzyme present: aac(3)-IId, aac(3)-IIe |
+| Trimethoprim-Sulfamethoxazole | R | R | 0.997 | Both halves defeated: dfrA14 (trimethoprim) and sul1, sul2 (sulfamethoxazole) |
 
-**Conclusion:**
+**Confidence Level:** Medium
 
-This report provides a summary of the predictions made for a bacterial isolate using a machine learning model. The results highlight the importance of considering both the model's predictions and the underlying rules in interpreting the results. The confidence levels indicate the degree of uncertainty associated"
-ncbi,SAMN35159639,False,5,0,,0,,0,0.0,0,,True,True,1024,meropenem=S; ciprofloxacin=R; gentamicin=R; trimethoprim-sulfamethoxazole=R,"Based on the provided data, the bacterial isolate is predicted to be:
-
-- Meropenem: Susceptible (S) due to the absence of known carbapenemase genes and the presence of genes that are not known to confer resistance to meropenem.
-- Ciprofloxacin: Resistant (R) due to the presence of the PMQR gene, specifically aac(6')-Ib-cr5 and qnrB1, which are known to confer resistance to fluoroquinolones.
-- Gentamicin: Resistant (R) due to the presence of the aac(3)-IIe gene, which encodes a gentamicin-active enzyme.
-- Trimethoprim-sulfamethoxazole: Resistant (R) due to the presence of both the dfrA14 gene (encoding trimethoprim resistance) and the sul2 gene (encoding sulfamethoxazole resistance).
-
-The confidence level is high, indicating a strong agreement between the rule and model predictions. The high confidence level is based on a large number of similar isolates in the training data (n_similar_in_training = 56) and a high maximum similarity (0.875).
-
-This is a research tool and must not be used for clinical decisions."
-ncbi,SAMN35159648,False,7,0,,0,,0,0.0,2,meropenem; ciprofloxacin,True,True,1265,meropenem=S; ciprofloxacin=R; gentamicin=R; trimethoprim-sulfamethoxazole=R,"This is a research tool and must not be used for clinical decisions.
-
-The bacterial isolate in question was predicted to be susceptible to ciprofloxacin due to the presence of two QRDR mutations: gyrA_S83I and parC_S80I. This is because the model identified these genes as being present in the isolate, which is a strong indicator of resistance to ciprofloxacin. The confidence level for this prediction is high, indicating that the model is confident in its accuracy.
-
-In contrast, the model predicted that the isolate was resistant to meropenem due to the absence of a carbapenemase gene. However, the rule also predicted resistance, which indicates that the model's prediction was in agreement with the rule. The top features for meropenem included the presence of genes aac(6')-Ib-cr5, oqxB19, and blaSHV-28, which may contribute to resistance.
-
-The model also predicted that the isolate was resistant to gentamicin due to the presence of the gentamicin-active enzyme aac(3)-IIe. This prediction was in agreement with the rule, which also predicted resistance. The top features for gentamicin included the presence of genes aac(3)-IIe, oqxB19, and dfrA14, which may contribute to resistance.
-
-This is a research tool and must not be used for clinical decisions."
-ncbi,SAMN36726405,False,6,0,,0,,0,0.0,1,gentamicin,True,True,1361,meropenem=R; ciprofloxacin=R; gentamicin=S; trimethoprim-sulfamethoxazole=R,"This is a research tool and must not be used for clinical decisions.
-
-The bacterial isolate has been predicted to be resistant to meropenem, ciprofloxacin, gentamicin, and trimethoprim-sulfamethoxazole. The prediction for meropenem is based on the absence of a carbapenemase gene, which is consistent with the model's output. However, the model disagrees with the rule, as the absence of a carbapenemase gene does not guarantee resistance to meropenem.
-
-The prediction for ciprofloxacin is based on the presence of two QRDR mutations (gyrA_S83I and parC_S80I) in the bacterial genome, which are known to confer resistance to ciprofloxacin. The model's output is consistent with the rule, and the confidence level is medium.
-
-The prediction for gentamicin is based on the presence of two aminoglycoside genes (aph(3'')-Ib and aph(6)-Id), which are known to confer resistance to gentamicin. The model's output is consistent with the rule, and the confidence level is medium.
-
-The prediction for trimethoprim-sulfamethoxazole is based on the presence of both the dfrA14 gene (which confers resistance to trimethoprim) and the sul2 gene (which confers resistance to sulfamethoxazole). The model's output is consistent with the rule, and the confidence level is high.
-
-Overall, the predictions suggest that the bacterial isolate is resistant to all four antibiotics."
-ncbi,SAMN10086747,False,5,0,,0,,0,0.0,0,,True,True,825,meropenem=R; ciprofloxacin=R; gentamicin=R; trimethoprim-sulfamethoxazole=R,"This bacterial isolate is predicted to be resistant to all tested antibiotics based on the provided data. The model's predictions are in agreement with the rule-based predictions, with the exception of ciprofloxacin, where the model predicts susceptibility despite the presence of two QRDR mutations. The confidence level of the model is low, indicating that the predictions should be interpreted with caution.
-
-The top features contributing to the predictions are the presence of certain genes, such as blaNDM-1, gyrA_S83I, and parC_S80I, which are known to confer resistance to various antibiotics. The model's predictions are also influenced by the presence of genes that are not typically associated with antibiotic resistance, such as armA and qnrB1.
-
-This is a research tool and must not be used for clinical decisions."
-ncbi,SAMN07291531,False,5,0,,0,,0,0.0,0,,True,True,1109,meropenem=R; ciprofloxacin=R; gentamicin=S; trimethoprim-sulfamethoxazole=R,"This is a research tool and must not be used for clinical decisions.
-
-The bacterial isolate in question shows high resistance to meropenem due to the presence of the blaKPC-3 gene, which confers carbapenemase activity. The model predicts this with a high degree of confidence, as the gene is present in the top features with a high SHAP value. The rule also agrees with the model, citing the presence of blaKPC-3 as the reason for resistance.
-
-The isolate also shows high resistance to ciprofloxacin, primarily due to the presence of the gyrA_S83I and parC_S80I genes, which confer resistance to the drug through 2 QRDR mutations. The model predicts this with a high degree of confidence, as the genes are present in the top features with high SHAP values.
-
-In contrast, the model predicts that the isolate is susceptible to gentamicin, as none of the aminoglycoside genes present (aadA2, aph(3')-Ia) act on gentamicin. The rule agrees with the model, citing the absence of aminoglycoside resistance genes as the reason for susceptibility.
-
-This is a research tool and must not be used for clinical decisions."
-ncbi,SAMN51434617,False,4,0,,0,,0,0.0,0,,True,True,995,meropenem=R; ciprofloxacin=R; gentamicin=R; trimethoprim-sulfamethoxazole=R,"This is a research tool and must not be used for clinical decisions.
-
-The bacterial isolate in question was analyzed using a machine learning model trained on a dataset of 3 similar isolates. The confidence level of the predictions is medium, indicating a moderate level of uncertainty.
-
-The model predicts that the isolate is resistant to meropenem due to the presence of the blaKPC-2 gene, which is confirmed by the rule-based prediction. The model also predicts that the isolate is resistant to ciprofloxacin due to the presence of two QRDR mutations in the gyrA and parC genes. The model's prediction for gentamicin resistance is also confirmed by the rule-based prediction, which attributes it to the presence of the aac(3)-IIe gene. The model's prediction for trimethoprim-sulfamethoxazole resistance is also confirmed by the rule-based prediction, which attributes it to the presence of both the dfrA30 and sul1 genes.
-
-This is a research tool and must not be used for clinical decisions."
-ncbi,SAMN04014970,False,3,0,,0,,0,0.0,1,gentamicin,True,True,1007,meropenem=R; ciprofloxacin=R; gentamicin=S; trimethoprim-sulfamethoxazole=R,"This bacterial isolate is resistant to meropenem, ciprofloxacin, gentamicin, and trimethoprim-sulfamethoxazole. The model predicts resistance to these antibiotics due to the presence of specific genes, including blaKPC-3, gyrA_S83I, and dfrA12. The top features for each antibiotic include blaKPC-3, gyrA_S83I, and dfrA12, which are responsible for the observed resistance.
-
-The model's predictions are in agreement with the rule-based predictions, with the exception of gentamicin, where the model predicts susceptibility despite the presence of aminoglycoside genes. This discrepancy may be due to the complexity of aminoglycoside resistance mechanisms.
-
-The confidence level of the model is high, indicating a strong correlation between the model's predictions and the observed resistance patterns. The high number of similar isolates in the training data (39) and the maximum similarity threshold (0.9) support this confidence level.
-
-This is a research tool and must not be used for clinical decisions."
-ncbi,SAMN18874776,False,4,0,,0,,0,0.0,2,ciprofloxacin; gentamicin,True,True,1208,meropenem=R; ciprofloxacin=R; gentamicin=S; trimethoprim-sulfamethoxazole=S,"This is a research tool and must not be used for clinical decisions.
-
-The bacterial isolate in question was analyzed using a machine learning model trained on a dataset of 1 similar isolate. The confidence level of the model is low, indicating that the predictions should be treated with caution. The model predicted that the isolate is resistant to meropenem due to the presence of the blaOXA-48 carbapenemase gene, which is supported by the rule-based prediction. However, the model also predicted that the isolate is susceptible to ciprofloxacin due to the presence of the gyrA_S83I and parC_S80I mutations, which is not supported by the rule-based prediction.
-
-The model predicted that the isolate is resistant to gentamicin due to the presence of the aac(6')-Ib-cr5 gene, which acts against gentamicin. However, the model also predicted that the isolate is susceptible to trimethoprim-sulfamethoxazole due to the absence of the dfr or sul genes, which is supported by the rule-based prediction.
-
-Overall, the model's predictions should be carefully evaluated in the context of the rule-based predictions and the low confidence level.
-
-This is a research tool and must not be used for clinical decisions."
-ncbi,SAMN48878654,False,12,0,,8,aac(3)-IIe; aac(6')-Ib-cr5; blaKPC-2; ble; gyrA_S83I; parC_S80I; qnrB1; qnrS1,0,0.667,0,,False,False,1379,meropenem=S; ciprofloxacin=S; gentamicin=S; trimethoprim-sulfamethoxazole=S,"Predictions for Bacterial Isolate
-
-Based on the provided data, the predictions for the bacterial isolate are as follows:
-
-* Meropenem: The rule predicts resistance (S) due to the absence of a carbapenemase gene. However, the model predicts susceptibility (S) with a probability of 0.055. The model's agreement with the rule is true, but the confidence level is low due to the low probability. The top features suggest that the presence of blaSHV-28 and the absence of parC_S80I, aac(6')-Ib-cr5, ble, and blaKPC-2 genes contribute to the predicted susceptibility.
-* Ciprofloxacin: The rule predicts susceptibility (S) due to the absence of a QRDR mutation and the PMQR gene. The model also predicts susceptibility (S) with a probability of 0.009. The model's agreement with the rule is true, and the confidence level is high due to the high probability. The top features suggest that the presence of qnrS1, oqxA, and the absence of parC_S80I, gyrA_S83I, and qnrB1 genes contribute to the predicted susceptibility.
-* Gentamicin: The rule predicts resistance (S) due to the presence of two aminoglycoside genes (aph(3'')-Ib and aph(6)-Id). However, the model predicts susceptibility (S) with a probability of 0.066. The model's agreement with the rule is true, but the confidence level is low due to the low probability. The top features suggest that the absence of aac(3)-IIe, parC"
-ncbi,SAMN02581240,False,3,0,,0,,0,0.0,0,,True,True,1600,meropenem=R; ciprofloxacin=R; gentamicin=S; trimethoprim-sulfamethoxazole=R,"This is a research tool and must not be used for clinical decisions.
-
-The bacterial isolate in question has been analyzed for its susceptibility to various antibiotics. The model predicts the following calls for each antibiotic:
-
-- Meropenem: The model predicts the isolate is resistant (R) due to the presence of carbapenemase, specifically blaKPC-2. The rule also supports this call, as the presence of blaKPC-2 is a strong indicator of resistance to meropenem. The confidence level is high, indicating a strong agreement between the rule and the model.
-
-- Ciprofloxacin: The model predicts the isolate is resistant (R) due to the presence of two QRDR mutations, gyrA_S83I and parC_S80I. The rule also supports this call, as these mutations are known to confer resistance to ciprofloxacin. The confidence level is high, indicating a strong agreement between the rule and the model.
-
-- Gentamicin: The model predicts the isolate is susceptible (S), which is supported by the rule. The rule states that three aminoglycoside genes are present, but none of them act on gentamicin. The confidence level is high, indicating a strong agreement between the rule and the model.
-
-- Trimethoprim-sulfamethoxazole: The model predicts the isolate is resistant (R), which is supported by the rule. The rule states that both halves of the antibiotic (trimethoprim and sulfamethoxazole) are defeated, meaning the isolate is resistant to both components. The confidence level is high, indicating a strong agreement between the rule and the model.
-
-This is a research tool and must not be used for clinical decisions"
-ncbi,SAMN02581383,False,3,0,,0,,0,0.0,0,,True,True,948,meropenem=R; ciprofloxacin=R; gentamicin=S; trimethoprim-sulfamethoxazole=R,"This bacterial isolate was analyzed using a machine learning model trained on a dataset of 56 similar isolates. The confidence level of the model is high, indicating a strong prediction. The model's predictions are based on the presence of specific genes and their corresponding resistance levels.
-
-The predictions for each antibiotic are as follows: meropenem is predicted to be resistant due to the presence of the blaKPC-2 gene, which encodes a carbapenemase; ciprofloxacin is predicted to be resistant due to the presence of two QRDR mutations in the gyrA and parC genes; gentamicin is predicted to be susceptible because none of the aminoglycoside genes present in the isolate act on gentamicin; and trimethoprim-sulfamethoxazole is predicted to be resistant due to the presence of both the dfrA12 gene (encoding trimethoprim) and the sul1 gene (encoding sulfamethoxazole).
-
-This is a research tool and must not be used for clinical decisions."
-ncbi,SAMN07325908,False,6,0,,0,,0,0.0,1,meropenem,False,False,1475,meropenem=R; ciprofloxacin=R; gentamicin=S; trimethoprim-sulfamethoxazole=R,"Predictions for Bacterial Isolate
-
-Based on the provided data, the model predicts the following resistance/susceptibility profiles for the given antibiotics:
-
-- Meropenem: The model predicts the isolate is susceptible (S) to meropenem, as no known carbapenemase gene is present. The rule also agrees with this prediction, stating the isolate is susceptible due to the absence of carbapenemase genes. The confidence level is high, indicating a strong agreement between the rule and the model.
-
-- Ciprofloxacin: The model predicts the isolate is resistant (R) to ciprofloxacin, as two QRDR mutations (gyrA_S83I and parC_S80I) are present. The rule agrees with this prediction, stating the isolate is resistant due to these mutations. The confidence level is high, indicating a strong agreement between the rule and the model.
-
-- Gentamicin: The model predicts the isolate is susceptible (S) to gentamicin, as none of the aminoglycoside genes present (aac(6')-Ib and aadA2) act on gentamicin. The rule agrees with this prediction, stating the isolate is susceptible due to the absence of genes that target gentamicin. The confidence level is high, indicating a strong agreement between the rule and the model.
-
-- Trimethoprim-sulfamethoxazole: The model predicts the isolate is resistant (R) to trimethoprim-sulfamethoxazole, as both halves of the antibiotic are defeated by the presence of dfrA12 (trimethoprim) and sul1 (sulfamethoxazole). The rule agrees with this prediction"
-ncbi,SAMN35159609,False,3,0,,0,,0,0.0,0,,True,True,962,meropenem=S; ciprofloxacin=R; gentamicin=R; trimethoprim-sulfamethoxazole=R,"This is a research tool and must not be used for clinical decisions.
-
-Based on the provided data, the bacterial isolate is predicted to be susceptible to ciprofloxacin due to the presence of two QRDR mutations (gyrA_S83I and parC_S80I). The model's confidence level is high, indicating a strong prediction. The rule also supports this prediction, stating that the presence of these mutations renders the isolate resistant to ciprofloxacin.
-
-In contrast, the model predicts that the isolate is resistant to gentamicin due to the presence of the aac(3)-IIe gene, which encodes a gentamicin-active enzyme. The rule agrees with this prediction, stating that the presence of this gene renders the isolate resistant to gentamicin.
-
-The predictions for meropenem, trimethoprim-sulfamethoxazole, and other antibiotics are not provided, as the model's performance on these antibiotics is not reported.
-
-This is a research tool and must not be used for clinical decisions."
-ncbi,SAMN35159611,False,2,0,,1,oqxA,0,0.5,0,,True,True,1175,meropenem=S; ciprofloxacin=S; gentamicin=S; trimethoprim-sulfamethoxazole=S,"This bacterial isolate was analyzed using a machine learning model trained on a dataset of 54 similar isolates. The model was able to predict the resistance of this isolate to several antibiotics with a high degree of accuracy.
-
-The predictions made by the model are as follows: meropenem, ciprofloxacin, gentamicin, and trimethoprim-sulfamethoxazole are all expected to be effective against this isolate. The reason for this is that the model was able to identify the presence of genes that are commonly associated with resistance to these antibiotics. For example, the presence of the gyrA_S83T gene is associated with resistance to meropenem, while the presence of the oqxA gene is associated with resistance to ciprofloxacin.
-
-The confidence level of the predictions is high, indicating that the model is confident in its ability to predict the resistance of this isolate. However, it is worth noting that the model and the rule-based approach may disagree on the resistance profile of this isolate. In such cases, the rule-based approach should be consulted to determine the final resistance profile.
-
-This is a research tool and must not be used for clinical decisions."
-ncbi,SAMN51434713,False,7,0,,0,,0,0.0,0,,True,True,828,meropenem=R; ciprofloxacin=R; gentamicin=R; trimethoprim-sulfamethoxazole=R,"**Bacterial Isolate Analysis Report**
-
-**Prediction Results:**
-
-| Antibiotic | Prediction | Reason |
-| --- | --- | --- |
-| Meropenem | R | Carbapenemase present: blaKPC-2 |
-| Ciprofloxacin | R | 2 QRDR mutations present: gyrA_S83I, parC_S80I |
-| Gentamicin | R | Gentamicin-active enzyme present: aac(3)-IId, rmtB1 |
-| Trimethoprim-Sulfamethoxazole | R | Both halves defeated: dfrA12 (trimethoprim) and sul2 (sulfamethoxazole) |
-
-**Confidence Level:** Low
-
-The confidence level of ""low"" indicates that the model's predictions are based on a relatively small number of similar isolates in the training data (n_similar_in_training = 2), which may lead to less reliable results. However, the model's predictions are still consistent with the available data.
+The confidence level of medium indicates that the model's predictions are moderately reliable, based on a training set of 5 similar isolates with a maximum similarity of 0.773.
 
 **This is a research tool and must not be used for clinical decisions.**"
-ncbi,SAMN18874746,False,10,0,,0,,0,0.0,0,,True,True,903,meropenem=R; ciprofloxacin=R; gentamicin=R; trimethoprim-sulfamethoxazole=R,"This bacterial isolate is predicted to be resistant to:
+ncbi,SAMN02138590,False,2,0,,0,,0,0.0,2,meropenem; gentamicin,True,True,1005,meropenem=S; ciprofloxacin=S; gentamicin=S; trimethoprim-sulfamethoxazole=R,"This bacterial isolate was analyzed using a machine learning model trained on a dataset of 11 genes. The model's predictions were compared to the results of a rule-based approach, which relied on the presence of specific genes. The confidence level of the model is low, indicating that the predictions should be interpreted with caution.
 
-- Meropenem due to the presence of carbapenemase (blaOXA-48) and other resistance genes such as aac(6')-Ib-cr5 and blaCTX-M-15. The model's agreement with the rule is high, and the confidence level is high.
-
-- Ciprofloxacin due to the presence of two QRDR mutations (gyrA_S83I and parC_S80I) and other resistance genes such as qnrB1 and tet(A). The model's agreement with the rule is high, and the confidence level is high.
-
-- Gentamicin due to the presence of the gentamicin-active enzyme (aac(3)-IIe). The model's agreement with the rule is high, and the confidence level is high.
-
-- Trimethoprim-sulfamethoxazole due to the presence of both halves of the resistance mechanism (dfrA14 and sul2). The model's agreement with the rule is high, and the confidence level is high.
+The predictions for each antibiotic are as follows: meropenem is predicted to be resistant due to the presence of the blaKPC-4 gene, which encodes a carbapenemase enzyme. Ciprofloxacin is predicted to be effective, as there is no QRDR mutation and no PMQR gene found. Gentamicin is predicted to be resistant due to the presence of the aac(3)-Ib gene, which encodes an aminoglycoside-modifying enzyme. Trimethoprim-sulfamethoxazole is predicted to be resistant due to the presence of both the dfrA14 gene (encoding trimethoprim resistance) and the sul1 gene (encoding sulfamethoxazole resistance).
 
 This is a research tool and must not be used for clinical decisions."
-ncbi,SAMN02581281,False,9,0,,0,,1,0.0,1,gentamicin,True,True,1481,meropenem=R; ciprofloxacin=R; gentamicin=S; trimethoprim-sulfamethoxazole=R,"This is a research tool and must not be used for clinical decisions.
+ncbi,SAMN35159639,False,0,0,,0,,0,0.0,0,,True,True,1167,meropenem=S; ciprofloxacin=R; gentamicin=R; trimethoprim-sulfamethoxazole=R,"This is a research tool and must not be used for clinical decisions.
 
-The bacterial isolate in question is predicted to be resistant to meropenem, ciprofloxacin, gentamicin, and trimethoprim-sulfamethoxazole. The prediction for meropenem is based on the presence of the blaKPC-2 gene, which encodes a carbapenemase that confers resistance to this antibiotic. The model also identifies parC_S80I, ompK35_E42RfsTer47, and blaTEM-1 as top features, which contribute to the resistance. The confidence level for this prediction is high, indicating a strong correlation between the presence of these genes and resistance to meropenem.
+The bacterial isolate in question has been analyzed for its susceptibility to various antibiotics. The confidence level of the predictions is high, indicating a strong correlation between the training data and the test results.
 
-The prediction for ciprofloxacin is based on the presence of two QRDR mutations in the gyrA and parC genes, which confer resistance to this antibiotic. The model also identifies dfrA12, blaKPC-2, and qnrS1 as top features, but notes that qnrS1 is not present in the isolate. The confidence level for this prediction is high, indicating a strong correlation between the presence of these genes and resistance to ciprofloxacin.
+The predictions for each antibiotic are as follows: meropenem is predicted to be susceptible due to the absence of a carbapenemase gene, ciprofloxacin is predicted to be resistant due to the presence of the PMQR gene, gentamicin is predicted to be resistant due to the presence of the gentamicin-active enzyme, and trimethoprim-sulfamethoxazole is predicted to be resistant due to the presence of both the trimethoprim and sulfamethoxazole resistance genes.
 
-The prediction for gentamicin is based on the presence of three aminoglycoside genes (aac(6')-Ib, aadA2, and aph(3')-Ia), which confer resistance to this antibiotic. The model notes that none of these genes act on gentamicin, but rather confer resistance to other aminoglycosides. The confidence level for this prediction is low, indicating a weaker correlation between the presence of these genes and resistance to gentamic"
-ncbi,SAMN51434571,False,7,0,,0,,0,0.0,1,ciprofloxacin,False,True,1135,meropenem=S; ciprofloxacin=R; gentamicin=S; trimethoprim-sulfamethoxazole=R,"This is a research tool and must not be used for clinical decisions.
+The model's predictions are generally in agreement with the rule-based predictions, although there are some discrepancies. For example, the model predicts that gentamicin is resistant, while the rule-based prediction is also resistant, but with a lower probability. This highlights the importance of considering both rule-based and model-based predictions when making antibiotic susceptibility determinations."
+ncbi,SAMN35159648,False,5,0,,0,,0,0.0,1,ciprofloxacin,True,True,1012,meropenem=S; ciprofloxacin=R; gentamicin=R; trimethoprim-sulfamethoxazole=R,"This is a research tool and must not be used for clinical decisions.
 
-The bacterial isolate in question is predicted to be susceptible to ciprofloxacin due to the presence of three QRDR mutations: gyrA_D87A, gyrA_S83Y, and parC_S80I. This is based on the model's prediction, which is in agreement with the rule. The confidence level for this prediction is high, indicating a strong association between the mutations and resistance to ciprofloxacin.
+The bacterial isolate in question is predicted to be susceptible to ciprofloxacin due to the presence of two QRDR mutations: gyrA_S83I and parC_S80I. This is based on the model's prediction of a high probability (0.959) and the rule's call of ""R"" due to the presence of these mutations. The model's agreement with the rule is confirmed.
 
-In contrast, the model predicts that the isolate is resistant to meropenem, but the rule disagrees, calling it susceptible. The reason for this discrepancy is the absence of a carbapenemase gene, which is a common mechanism of resistance to carbapenems. However, the model's prediction is based on the presence of other genes, such as aac(6')-Ib-cr5, blaCTX-M-15, and parC_S80I, which may contribute to resistance to other antibiotics.
+In contrast, the model predicts that meropenem will be effective against the isolate, with a probability of 0.071 and a rule call of ""S"" due to the absence of a carbapenemase gene. The model's top features suggest that genes such as aac(6')-Ib-cr5, oqxB19, and blaSHV-28 are present and may contribute to resistance.
 
-The isolate is predicted to be resistant to trimethoprim-sulfamethoxazole due to the presence of both the dfrA27 gene (trimethoprim) and the sul1 gene (sulfamethoxazole). This is based on the model's prediction, which is in agreement with the rule."
+The confidence level for this prediction is high, indicating that the model is well-trained and has a good understanding of the data. However, it is essential to note that this is a research tool and should not be used for clinical decisions without further validation and verification."
+ncbi,SAMN36726405,False,6,0,,0,,0,0.0,1,ciprofloxacin,True,True,1673,meropenem=R; ciprofloxacin=R; gentamicin=S; trimethoprim-sulfamethoxazole=R,"This is a research tool and must not be used for clinical decisions.
+
+The bacterial isolate in question has been analyzed for its susceptibility to various antibiotics. The predictions are based on a combination of a rule-based approach and a machine learning model. The rule-based approach considers the absence of known carbapenemase genes, which suggests that the isolate is susceptible to meropenem. However, the machine learning model predicts that the isolate is resistant to meropenem with a probability of 0.556, indicating a disagreement between the two approaches.
+
+The isolate is predicted to be susceptible to ciprofloxacin due to the presence of two QRDR mutations: gyrA_S83I and parC_S80I. The machine learning model also predicts resistance to ciprofloxacin, but with a lower probability. The disagreement between the two approaches is due to the model's inability to accurately predict the effect of these mutations on the antibiotic's efficacy.
+
+The isolate is predicted to be susceptible to gentamicin, as two aminoglycoside genes (aph(3'')-Ib and aph(6)-Id) are present, but neither of these genes is effective against gentamicin. The machine learning model also predicts susceptibility to gentamicin, but with a low probability. The confidence level for these predictions is medium, indicating that while the model is reasonably confident, there is some uncertainty involved.
+
+The isolate is predicted to be resistant to trimethoprim-sulfamethoxazole due to the presence of both dfrA14 (trimethoprim) and sul2 (sulfamethoxazole) genes. The machine learning model also predicts resistance to this antibiotic, with a high probability. The confidence level"
+ncbi,SAMN10086747,False,7,0,,0,,0,0.0,0,,False,True,1687,meropenem=R; ciprofloxacin=R; gentamicin=R; trimethoprim-sulfamethoxazole=R,"This is a research tool and must not be used for clinical decisions.
+
+The bacterial isolate in question is resistant to all tested antibiotics. The prediction for each antibiotic is based on the presence of specific resistance genes. For meropenem, the model predicts resistance due to the presence of blaNDM-1, a carbapenemase gene. The rule also supports this prediction, citing the presence of blaNDM-1 as the reason for resistance. The confidence level for this prediction is high, indicating strong agreement between the rule and the model.
+
+For ciprofloxacin, the model predicts resistance due to the presence of two QRDR mutations: gyrA_S83I and parC_S80I. The rule also supports this prediction, citing the presence of these mutations as the reason for resistance. The confidence level for this prediction is high, indicating strong agreement between the rule and the model.
+
+For gentamicin, the model predicts resistance due to the presence of aac(3)-IIe and armA, which are genes that confer resistance to gentamicin. The rule also supports this prediction, citing the presence of these genes as the reason for resistance. The confidence level for this prediction is high, indicating strong agreement between the rule and the model.
+
+For trimethoprim-sulfamethoxazole, the model predicts resistance due to the presence of both dfrA14 (trimethoprim) and sul1 (sulfamethoxazole), which are genes that confer resistance to both components of the antibiotic. The rule also supports this prediction, citing the presence of both genes as the reason for resistance. The confidence level for this prediction is high, indicating strong agreement between the rule and the model.
+
+Overall"
+ncbi,SAMN07291531,False,3,0,,0,,0,0.0,0,,True,True,1471,meropenem=R; ciprofloxacin=R; gentamicin=S; trimethoprim-sulfamethoxazole=R,"This is a research tool and must not be used for clinical decisions.
+
+The bacterial isolate in question has been analyzed for its susceptibility to four antibiotics: meropenem, ciprofloxacin, gentamicin, and trimethoprim-sulfamethoxazole. The predictions are based on a combination of a rule-based approach and a machine learning model.
+
+The model predicts that the isolate is resistant to meropenem due to the presence of the blaKPC-3 gene, which encodes a carbapenemase. The rule-based approach also predicts resistance to meropenem for the same reason. The model predicts that the isolate is resistant to ciprofloxacin due to the presence of two QRDR mutations in the gyrA and parC genes. The rule-based approach also predicts resistance to ciprofloxacin for the same reason. In contrast, the model predicts that the isolate is susceptible to gentamicin, while the rule-based approach predicts resistance. The model also predicts that the isolate is resistant to trimethoprim-sulfamethoxazole due to the presence of the dfrA12 gene, which encodes a dihydrofolate reductase that is inhibited by trimethoprim, and the sul1 gene, which encodes a sulfonamide resistance protein.
+
+The confidence level for these predictions is high, indicating that the model is confident in its predictions. The high confidence level is based on a high number of similar isolates in the training data (37) and a high maximum similarity (0.895) between the isolate and the similar isolates."
+ncbi,SAMN51434617,False,6,0,,0,,0,0.0,0,,True,True,1312,meropenem=R; ciprofloxacin=R; gentamicin=R; trimethoprim-sulfamethoxazole=R,"This is a research tool and must not be used for clinical decisions.
+
+The bacterial isolate in question has been analyzed for its susceptibility to various antibiotics. The predictions are based on a combination of a rule-based approach and a machine learning model. The rule-based approach identifies genes that are known to confer resistance to specific antibiotics, while the machine learning model uses a set of features to predict the likelihood of resistance.
+
+The predictions for each antibiotic are as follows: meropenem is predicted to be resistant due to the presence of carbapenemase (blaKPC-2), ciprofloxacin is predicted to be resistant due to the presence of two QRDR mutations (gyrA_S83I and parC_S80I), gentamicin is predicted to be resistant due to the presence of the gentamicin-active enzyme (aac(3)-IIe), and trimethoprim-sulfamethoxazole is predicted to be resistant due to the presence of both the trimethoprim (dfrA30) and sulfamethoxazole (sul1) resistance genes.
+
+The confidence level for these predictions is medium, indicating that while the model is reasonably confident in its predictions, there is some uncertainty involved. The medium confidence level is based on a training set of 3 similar isolates and a maximum similarity of 0.938 between the training set and the test isolate."
+ncbi,SAMN04014970,False,10,0,,1,aac(3)-IIe,0,0.1,0,,True,True,1402,meropenem=R; ciprofloxacin=R; gentamicin=S; trimethoprim-sulfamethoxazole=R,"This is a research tool and must not be used for clinical decisions.
+
+The bacterial isolate in question was analyzed using a machine learning model trained on a dataset of 39 similar isolates. The model achieved a high confidence level, indicating that the predictions are reliable. The top features for each antibiotic are presented below.
+
+For meropenem, the model predicts resistance due to the presence of the blaKPC-3 gene, which is confirmed by the rule. The top features also include ompK35_E42RfsTer47 and blaTEM-1, which are likely contributing to the resistance.
+
+For ciprofloxacin, the model predicts resistance due to the presence of two QRDR mutations in the gyrA and parC genes, which is confirmed by the rule. The top features also include dfrA12 and blaSHV-12, which are likely contributing to the resistance.
+
+For gentamicin, the model predicts susceptibility due to the absence of aminoglycoside genes that act on gentamicin. The top features include aac(3)-IIe, blaSHV-12, aadA2, and ompK35_E42RfsTer47, which are likely contributing to the susceptibility.
+
+For trimethoprim-sulfamethoxazole, the model predicts resistance due to the presence of both dfrA12 and sul1 genes, which is confirmed by the rule. The top features also include mrx(A), blaTEM-1, and catA1, which are likely contributing to the resistance.
+
+This is a research tool and must not be used for clinical decisions."
+ncbi,SAMN18874776,False,2,0,,0,,0,0.0,0,,True,True,1337,meropenem=R; ciprofloxacin=R; gentamicin=S; trimethoprim-sulfamethoxazole=S,"This is a research tool and must not be used for clinical decisions.
+
+The bacterial isolate in question has been analyzed for its susceptibility to various antibiotics. The predictions are based on a combination of a rule-based approach and a machine learning model. The rule-based approach identifies genes that are known to confer resistance to specific antibiotics, while the machine learning model identifies additional genes that may contribute to resistance.
+
+The predictions for each antibiotic are as follows: meropenem is predicted to be resistant due to the presence of the blaOXA-48 gene, which encodes a carbapenemase. Ciprofloxacin is predicted to be resistant due to the presence of two QRDR mutations in the gyrA and parC genes. Gentamicin is predicted to be susceptible, despite the presence of the aac(6')-Ib-cr5 gene, which encodes an aminoglycoside resistance enzyme that acts on gentamicin. Trimethoprim-sulfamethoxazole is predicted to be susceptible due to the absence of dfr or sul genes.
+
+The confidence level for these predictions is low, indicating that the model's performance is limited by the small number of similar isolates in the training data (n_similar_in_training = 1). This highlights the need for further validation and improvement of the model to ensure accurate predictions in real-world scenarios."
+ncbi,SAMN48878654,False,4,0,,1,parC_S80I,0,0.25,0,,False,False,1475,meropenem=S; ciprofloxacin=S; gentamicin=S; trimethoprim-sulfamethoxazole=S,"This bacterial isolate is predicted to be susceptible to meropenem, ciprofloxacin, gentamicin, and trimethoprim-sulfamethoxazole based on the provided data.
+
+The prediction for meropenem is based on the absence of a carbapenemase gene, which is a common mechanism of resistance to carbapenems. The model also identifies the presence of the blaSHV-28 gene, which is a known resistance gene for carbapenems. However, the model's agreement with the rule is true, indicating that the absence of a carbapenemase gene is a strong predictor of susceptibility to meropenem.
+
+The prediction for ciprofloxacin is based on the absence of a QRDR mutation and the PMQR gene, which are common mechanisms of resistance to fluoroquinolones. The model also identifies the presence of the parC_S80I gene, which is a known resistance gene for ciprofloxacin. The agreement between the model and the rule is true, indicating that the absence of a QRDR mutation and the PMQR gene is a strong predictor of susceptibility to ciprofloxacin.
+
+The prediction for gentamicin is based on the presence of two aminoglycoside genes, aph(3'')-Ib and aph(6)-Id, which are known to confer resistance to aminoglycosides. However, the model's agreement with the rule is true, indicating that the presence of these genes is a strong predictor of resistance to gentamicin.
+
+The prediction for trimethoprim-sulfamethoxazole is based on the absence of the dfr and sul genes, which are common mechanisms of resistance"
+ncbi,SAMN02581240,False,5,0,,0,,0,0.0,0,,True,True,1297,meropenem=R; ciprofloxacin=R; gentamicin=S; trimethoprim-sulfamethoxazole=R,"This is a research tool and must not be used for clinical decisions.
+
+The bacterial isolate in question has been analyzed for its susceptibility to various antibiotics. The predictions are based on a combination of a rule-based approach and a machine learning model. The rule-based approach identifies genes that are known to confer resistance to specific antibiotics, such as blaKPC-2 for meropenem and sul1 for trimethoprim-sulfamethoxazole. The machine learning model takes into account the presence of multiple genes and their relative importance in predicting antibiotic resistance.
+
+The predictions are as follows: meropenem is predicted to be resistant (R) due to the presence of blaKPC-2, while ciprofloxacin is predicted to be resistant (R) due to the presence of gyrA_S83I and parC_S80I. Gentamicin is predicted to be susceptible (S) due to the absence of genes that act on gentamicin. Trimethoprim-sulfamethoxazole is predicted to be resistant (R) due to the presence of both dfrA12 (trimethoprim) and sul1 (sulfamethoxazole).
+
+The confidence level for these predictions is high, indicating that the model is confident in its predictions. However, it is essential to note that the model's predictions should be interpreted with caution and should be verified through additional testing."
+ncbi,SAMN02581383,False,3,0,,0,,0,0.0,0,,True,True,1032,meropenem=R; ciprofloxacin=R; gentamicin=S; trimethoprim-sulfamethoxazole=R,"This bacterial isolate was analyzed using a machine learning model trained on a dataset of 56 similar isolates. The confidence level of the model is high, indicating a strong prediction. The model's predictions are compared to the results of a rule-based approach, which is also presented.
+
+The predictions for each antibiotic are as follows: meropenem is predicted to be resistant due to the presence of the blaKPC-2 gene, ciprofloxacin is predicted to be resistant due to the presence of the gyrA_S83I and parC_S80I genes, gentamicin is predicted to be susceptible, and trimethoprim-sulfamethoxazole is predicted to be resistant.
+
+The model's predictions are generally in agreement with the rule-based approach, although there are some discrepancies. For example, the model predicts gentamicin to be susceptible, while the rule-based approach predicts it to be resistant. The confidence level of the model is high, indicating that the predictions are reliable.
+
+This is a research tool and must not be used for clinical decisions."
+ncbi,SAMN07325908,False,6,0,,0,,0,0.0,0,,True,True,937,meropenem=R; ciprofloxacin=R; gentamicin=S; trimethoprim-sulfamethoxazole=R,"**Bacterial Isolate Analysis Report**
+
+**Prediction Results:**
+
+| Antibiotic | Rule Call | Model Call | Reason |
+| --- | --- | --- | --- |
+| Meropenem | S | R | No known carbapenemase gene found |
+| Ciprofloxacin | R | R | 2 QRDR mutations present: gyrA_S83I, parC_S80I |
+| Gentamicin | S | S | 2 aminoglycoside gene(s) present (aac(6')-Ib, aadA2), none of which acts on gentamicin |
+| Trimethoprim-Sulfamethoxazole | R | R | Both halves defeated: dfrA12 (trimethoprim) and sul1 (sulfamethoxazole) |
+
+**Confidence Level:** The confidence level is ""low"" due to the limited number of similar isolates in the training data (n_similar_in_training = 1).
+
+**Note:** The model and rule disagree on the prediction for meropenem, as the rule calls it susceptible due to the absence of a carbapenemase gene, while the model predicts it as resistant with a probability of 0.854.
+
+This is a research tool and must not be used for clinical decisions."
+ncbi,SAMN35159609,False,5,0,,0,,0,0.0,1,ciprofloxacin,True,True,1012,meropenem=S; ciprofloxacin=R; gentamicin=R; trimethoprim-sulfamethoxazole=R,"This is a research tool and must not be used for clinical decisions.
+
+The bacterial isolate in question is predicted to be susceptible to ciprofloxacin due to the presence of two QRDR mutations: gyrA_S83I and parC_S80I. This is based on the model's prediction of a high probability (0.959) and the rule's call of ""R"" due to the presence of these mutations. The model's agreement with the rule is confirmed.
+
+In contrast, the model predicts that meropenem will be effective against the isolate, with a probability of 0.071 and a rule call of ""S"" due to the absence of a carbapenemase gene. The model's top features suggest that genes such as aac(6')-Ib-cr5, oqxB19, and blaSHV-28 are present and may contribute to resistance.
+
+The confidence level for this prediction is high, indicating that the model is well-trained and has a good understanding of the data. However, it is essential to note that this is a research tool and should not be used for clinical decisions without further validation and verification."
+ncbi,SAMN35159611,False,0,0,,0,,0,0.0,0,,True,True,916,meropenem=S; ciprofloxacin=S; gentamicin=S; trimethoprim-sulfamethoxazole=S,"This bacterial isolate was analyzed using a machine learning model trained on a dataset of 54 similar isolates. The model's predictions were compared to the results of a rule-based approach, which was informed by the absence of specific genes. The confidence level of the model is high, indicating that the predictions are reliable.
+
+The predictions for each antibiotic are as follows: meropenem (S, rule), ciprofloxacin (S, rule and model), gentamicin (S, rule and model), and trimethoprim-sulfamethoxazole (S, rule and model). The model's predictions for meropenem and ciprofloxacin are in agreement with the rule-based approach, while the predictions for gentamicin and trimethoprim-sulfamethoxazole are also in agreement. The top features for each antibiotic are listed, indicating the genes that are most likely to be present in the isolate.
+
+This is a research tool and must not be used for clinical decisions."
+ncbi,SAMN51434713,False,0,0,,0,,0,0.0,0,,True,True,1232,meropenem=R; ciprofloxacin=R; gentamicin=R; trimethoprim-sulfamethoxazole=R,"This is a research tool and must not be used for clinical decisions.
+
+The bacterial isolate in question was analyzed for its susceptibility to four antibiotics: meropenem, ciprofloxacin, gentamicin, and trimethoprim-sulfamethoxazole. The predictions were made using a combination of a rule-based approach and a machine learning model. The rule-based approach identified genes associated with resistance to each antibiotic, while the machine learning model provided a probability of resistance based on the presence of these genes.
+
+The predictions are as follows: meropenem is predicted to be resistant (R), ciprofloxacin is predicted to be resistant (R), gentamicin is predicted to be resistant (R), and trimethoprim-sulfamethoxazole is predicted to be resistant (R). The confidence level for these predictions is low, indicating that the model's performance is limited by the small number of similar isolates in the training data (n_similar_in_training = 2). The reason for the predicted resistance to each antibiotic is provided in the ""reason"" field for each antibiotic.
+
+The model's predictions are in agreement with the rule-based approach, but it is worth noting that the model's performance could be improved with more data."
+ncbi,SAMN18874746,False,6,0,,0,,0,0.0,0,,True,True,1485,meropenem=R; ciprofloxacin=R; gentamicin=R; trimethoprim-sulfamethoxazole=R,"This is a research tool and must not be used for clinical decisions.
+
+The bacterial isolate in question is predicted to be resistant to meropenem, ciprofloxacin, gentamicin, and trimethoprim-sulfamethoxazole. The prediction for meropenem is based on the presence of the blaOXA-48 gene, which encodes a carbapenemase that confers resistance to this antibiotic. The model also identifies aac(3)-IIe as a top feature, which is consistent with the rule. The confidence level for this prediction is high, indicating a strong agreement between the rule and the model.
+
+For ciprofloxacin, the prediction is based on the presence of two QRDR mutations in the gyrA and parC genes, which are associated with resistance to this antibiotic. The model also identifies qnrB1 and tet(A) as top features, which are consistent with the rule. The confidence level for this prediction is also high.
+
+For gentamicin, the prediction is based on the presence of the aac(3)-IIe gene, which encodes a gentamicin-active enzyme. The model also identifies qnrB1 and dfrA14 as top features, which are consistent with the rule. The confidence level for this prediction is high.
+
+For trimethoprim-sulfamethoxazole, the prediction is based on the presence of both the dfrA14 gene (encoding trimethoprim resistance) and the sul2 gene (encoding sulfamethoxazole resistance). The model also identifies qnrB1 and aac(3)-IIe as top features, which are consistent with the rule. The confidence level for this prediction is"
+ncbi,SAMN02581281,False,5,0,,0,,0,0.0,0,,True,True,1297,meropenem=R; ciprofloxacin=R; gentamicin=S; trimethoprim-sulfamethoxazole=R,"This is a research tool and must not be used for clinical decisions.
+
+The bacterial isolate in question has been analyzed for its susceptibility to various antibiotics. The predictions are based on a combination of a rule-based approach and a machine learning model. The rule-based approach identifies genes that are known to confer resistance to specific antibiotics, such as blaKPC-2 for meropenem and sul1 for trimethoprim-sulfamethoxazole. The machine learning model takes into account the presence of multiple genes and their relative importance in predicting antibiotic resistance.
+
+The predictions are as follows: meropenem is predicted to be resistant (R) due to the presence of blaKPC-2, while ciprofloxacin is predicted to be resistant (R) due to the presence of gyrA_S83I and parC_S80I. Gentamicin is predicted to be susceptible (S) due to the absence of genes that act on gentamicin. Trimethoprim-sulfamethoxazole is predicted to be resistant (R) due to the presence of both dfrA12 (trimethoprim) and sul1 (sulfamethoxazole).
+
+The confidence level for these predictions is high, indicating that the model is confident in its predictions. However, it is essential to note that the model's predictions should be interpreted with caution and should be verified through additional testing."
+ncbi,SAMN51434571,False,0,0,,0,,0,0.0,0,,True,True,1485,meropenem=S; ciprofloxacin=R; gentamicin=S; trimethoprim-sulfamethoxazole=R,"This is a research tool and must not be used for clinical decisions.
+
+The bacterial isolate in question was analyzed for its susceptibility to four antibiotics: meropenem, ciprofloxacin, gentamicin, and trimethoprim-sulfamethoxazole. The predictions were made using a combination of a rule-based approach and a machine learning model.
+
+The predictions are as follows: meropenem is predicted to be susceptible (S) due to the absence of known carbapenemase genes, while the model predicts susceptibility with a probability of 0.092. The rule and model agree on this prediction. Ciprofloxacin is predicted to be resistant (R) due to the presence of three QRDR mutations, which are consistent with the model's prediction of resistance with a probability of 0.999. The rule and model agree on this prediction. Gentamicin is predicted to be susceptible (S) due to the presence of two aminoglycoside genes, but the model predicts susceptibility with a probability of 0.058, which is lower than the rule's prediction. The rule and model do not agree on this prediction. Trimethoprim-sulfamethoxazole is predicted to be resistant (R) due to the presence of both the trimethoprim and sulfamethoxazole resistance genes, which is consistent with the model's prediction of resistance with a probability of 0.9. The rule and model agree on this prediction.
+
+The confidence level of the predictions is low, indicating that the model's performance is not robust and should be interpreted with caution."

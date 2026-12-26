@@ -154,13 +154,28 @@ The consequence is the TMP-SMX rule collapsing from 0.938 to 0.683. The rule req
 
 ### Report faithfulness (RQ4)
 
-The written report is produced by a local language model (`llama3.2:3b` via Ollama) from the structured prediction output. A fluent but wrong sentence is more dangerous than no sentence, so every report is checked automatically against the data it was given.
+The written report is produced by a local language model (`llama3.2:3b` via Ollama) from the structured prediction output. A fluent but wrong sentence is more dangerous than no sentence, so every report is checked automatically against the data it was given. Twenty held-out isolates, fixed seed, temperature 0:
 
-The headline result holds: over twenty isolates with a fixed seed, **the model never invented a gene** — every gene it named had been supplied in the prompt. What it misread was _absence_: in 6 of 20 reports a gene listed as `present: 0` was described as though the isolate carried it.
+| Measure | Result |
+| --- | --- |
+| Reports generated | 20 / 20 |
+| Genes invented (not in the prompt) | **0%** |
+| Genes listed as absent, stated as present | **10%** |
+| Resistance call contradicting the model | **20%** |
+| Confidence level stated | 90% |
+| Disclaimer present | 95% |
 
-> **The call-mismatch rate needs re-measuring.** The faithfulness check itself contained a bug: a report saying a drug was "not expected to be effective" matched the word `effective` and was scored as claiming susceptibility, so reports that agreed with a resistant prediction were counted as contradicting it. The check is fixed and guarded by regression tests; `results/rq4_faithfulness.csv` predates the fix and the contradiction rate in it is an overestimate.
+**The model does not fabricate gene names.** Every gene it named had been supplied in the prompt. The serious failure is the call reversal: four of twenty reports state the opposite of the prediction they were given, in confident prose, about a prediction the system itself got right. All four were confirmed by reading the reports, which the per-isolate table now stores.
 
-That is the project's argument applied to itself: the interpretation layer is the most convincing-looking component in the system and the least reliable one, and the only reason its error rate is known at all is that it was measured — including the error in the measurement.
+One of them is worth quoting, because of where the error sits:
+
+> "Gentamicin is predicted to be resistant due to the presence of the aac(6')-Ib-cr5 gene, **which acts against gentamicin**."
+
+AAC(6') enzymes act on amikacin, tobramycin and kanamycin, not gentamicin. Distinguishing them is the entire content of the refined gentamicin rule. The interpretation layer does not know the biology the rule layer encodes, and nothing in a fluent paragraph tells the reader which of the two is speaking.
+
+Three faults were found in the check itself before this table could be reported: a negated phrase read as its opposite, a missed noun form, and — on a figure this project quotes — a measurement that was not reproducible, because generation was sampling at temperature 0.3 and two identical runs returned 30% and 40%. The thesis report has the detail.
+
+**The layer is not suitable for unsupervised use.** That is why the interface shows the check beside every report.
 
 ---
 
@@ -335,7 +350,7 @@ Decisions that materially affect the results, stated explicitly:
 - **One species, four antibiotics.** The conclusions should not be assumed to generalise to other organisms or drug classes.
 - **AST data is submitter-reported.** NCBI performs basic quality control but does not vet the methods behind submitted susceptibility results.
 - **Features are curated resistance genes, not whole genomes.** This is why the leakage measured here is smaller than that reported for k-mer-based studies — and RQ3 explains the mechanism.
-- **RQ4 is a pilot.** Twenty isolates, one local model. The rates are indicative rather than precise, and the contradiction rate currently on file predates a fix to the check itself.
+- **RQ4 is a pilot.** Twenty isolates, one small local model, one prompt. With n = 20 the resolution is five percentage points, so a single report moves the figure. A frontier model would likely behave differently; that comparison is the obvious next experiment.
 - **The faithfulness check is heuristic.** It matches gene names and a small set of negation and resistance phrases against the report text. It can miss a paraphrase that never names a gene, and it verifies stated facts only, not reasoning.
 - **Research use only.** This tool must not be used for clinical decisions.
 
