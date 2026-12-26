@@ -528,39 +528,47 @@ def dataset_comparison(per_dataset: dict, labels: dict | None = None, ax=None):
         # Two models that agree closely would draw one dot on top of the
         # other, and the reader would see a single dataset's answer. They are
         # nudged apart vertically; the row carries no data along that axis.
-        nudge = 0.0 if high - low >= 0.03 else 0.13
-        for index, name in enumerate(names):
-            offset = 0.0 if not nudge else nudge * (index - (len(names) - 1) / 2) * 2
-            ax.plot(probabilities[name], position + offset, "o", markersize=11,
-                    color=colours[name], markeredgecolor="white",
+        # The threshold is the one the labels use, so whenever two labels are
+        # close enough to collide their dots are already separated and each
+        # label can sit at the height of the dot it belongs to.
+        close = high - low < 0.06
+        offsets = {name: (0.15 * (index - (len(names) - 1) / 2) * 2 if close else 0.0)
+                   for index, name in enumerate(names)}
+        for name in names:
+            ax.plot(probabilities[name], position + offsets[name], "o",
+                    markersize=11, color=colours[name], markeredgecolor="white",
                     markeredgewidth=1.5, zorder=3,
                     label=(labels or {}).get(name, name) if position == 0 else None)
 
-        # Values sit outside each dot, never between them: the gap is what the
-        # eye reads. Three things can collide, so each is handled: two dots
-        # closer than a label's width get one shared label; a label near the
-        # right edge flips to the inside so it cannot run into the rule note;
-        # and every label carries a white backing so the 50% line and the band
-        # edge do not strike through it.
+        # Every value is written in its own dataset's colour, at its own dot's
+        # height. An earlier version printed one shared "98%-99%" when the dots
+        # were close: it named both values and identified neither, which is
+        # the one thing this chart exists to show. A label near the right edge
+        # flips to the inside so it cannot run into the rule note, and each
+        # carries a white backing so the 50% line does not strike through it.
         backing = dict(facecolor="white", edgecolor="none", pad=1.2)
 
-        def value_label(x, text, side):
+        def value_label(x, y, text, side, colour):
             """side: 'left' puts the text left of x, 'right' puts it right."""
             if side == "right" and x > 0.90:       # would hit the rule note
                 side = "left"
             if side == "left" and x < 0.10:        # would run off the axis
                 side = "right"
             shift = 0.022 if side == "right" else -0.022
-            ax.text(x + shift, position, text, va="center",
+            ax.text(x + shift, y, text, va="center",
                     ha="left" if side == "right" else "right",
-                    fontsize=8.5, color=INK, bbox=backing, zorder=5)
+                    fontsize=8.5, color=colour, fontweight="bold",
+                    bbox=backing, zorder=5)
 
-        if high - low < 0.06:
-            text = f"{low:.0%}" if high - low < 0.005 else f"{low:.0%}-{high:.0%}"
-            value_label(high, text, "right")
-        else:
-            value_label(low, f"{low:.0%}", "left")
-            value_label(high, f"{high:.0%}", "right")
+        for name in names:
+            x = probabilities[name]
+            # Close together: both labels go outside the pair, stacked at
+            # their dots' heights. Far apart: each sits beside its own dot,
+            # on the outer side, so the gap between them stays readable.
+            side = "right" if close else ("right" if x == high else "left")
+            anchor = high if close else x
+            value_label(anchor, position + offsets[name], f"{x:.0%}", side,
+                        colours[name])
 
         agree = len({p >= 0.5 for p in probabilities.values()}) == 1
         rule = per_dataset[names[0]]["predictions"][drug]["rule"]["call"]
