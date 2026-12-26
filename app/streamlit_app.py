@@ -20,7 +20,7 @@ from src.models import available_datasets, load_model, load_training_data
 from src.predict import (genes_from_amrfinder_tsv, genes_from_dataset,
                          predict_isolate)
 from src.report_pdf import build_pdf
-from src.rules import DISPLAY_NAMES
+from src.rules import DISPLAY_NAMES, causal_genes_for
 
 st.set_page_config(page_title="Beyond the Resistance Catalog", layout="wide")
 
@@ -177,11 +177,42 @@ head[2].metric("Confidence", confidence["level"].capitalize())
 head[3].metric("Similar isolates in training",
                confidence["n_similar_in_training"])
 
+st.caption(
+    f"Similarity is Jaccard overlap of gene sets: {confidence['n_similar_in_training']} "
+    f"of the {bundle['n_train']} training isolates share at least "
+    f"{confidence['threshold']:.0%} of this isolate's genes. Confidence reads "
+    f"high at 10 or more, medium at 3, low below that.")
+
 if confidence["level"] == "low":
     st.warning(
         "Few training isolates resemble this one, so the model is "
         "extrapolating. The rule does not depend on training data and is the "
         "steadier read here.")
+
+# --- Which genes, and what they act on ------------------------------------
+#
+# The gene set is the only input to everything else on the page, and it was
+# reachable only through the raw JSON panel at the very bottom. A reader
+# cannot judge a prediction without seeing what it was made from.
+
+st.markdown("**Genes found, by the antibiotic they act on**")
+
+accounted = set()
+for drug in result["predictions"]:
+    causal = sorted(causal_genes_for(drug, sorted(gene_set)))
+    accounted.update(causal)
+    shown = " ".join(f"`{g}`" for g in causal) if causal else "_none_"
+    st.markdown(f"{DISPLAY_NAMES[drug]} &nbsp;&nbsp; {shown}")
+
+rest = sorted(set(gene_set) - accounted)
+if rest:
+    st.markdown(
+        f"No known mechanism against these four &nbsp;&nbsp; "
+        + " ".join(f"`{g}`" for g in rest))
+    st.caption(
+        "The last row is not noise: these genes are in the model's feature "
+        "space and can move a prediction, which is what RQ3 measures. The "
+        "rules ignore them.")
 
 st.divider()
 
@@ -196,6 +227,7 @@ for drug, pred in result["predictions"].items():
         "Laboratory (AST)": call_label(lab_result[drug])
                             if lab_result and drug in lab_result else "—",
         "Rule": call_label(pred["rule"]["call"]),
+        "Why the rule says so": pred["rule"]["reason"],
         "Model": call_label(pred["model"]["call"]),
         # Stored as 0-100, not 0-1. ProgressColumn applies `format` to the
         # raw value, so a probability of 0.95 with format "%.0f%%" printed
