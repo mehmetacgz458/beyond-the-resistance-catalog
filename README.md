@@ -185,21 +185,29 @@ Three faults were found in the check itself before this table could be reported:
 streamlit run app/streamlit_app.py
 ```
 
+The isolate list offers **held-out isolates only** — no model on the page was fitted to any of them, nor to their close relatives. Isolates with the most laboratory results are listed first, since those are the ones a prediction can be checked against.
+
 ![Overview of the application](docs/01-overview.png)
 
-For one isolate the app reports:
+_One isolate, four antibiotics. The laboratory result sits beside the rule's call and the model's, so the reader can see which of the two was right. Here the confidence check reports no similar isolate in training at all, and the warning says what that means: the model is extrapolating and the rule is the steadier read._
 
-- **Rule and model side by side**, with an explicit warning when they disagree
-- **Both datasets' models on the same isolate**, as a chart, with separate messages for "the two datasets disagree" and "both models disagree with the rule" — two different questions that a single summary would hide
-- **Per-isolate SHAP bar charts** — which genes drove this particular decision
-- **A confidence check**: how many _training_ isolates resemble this one (Jaccard ≥ 0.70). This turns the RQ2 finding into a safety feature: the user is warned when the model is extrapolating to an unfamiliar lineage
-- **A generated report** with the automatic faithfulness check, and a PDF export of all of it
+Every isolate is scored by **both** datasets' models, not only the selected one. Where the two part company and the rule does not, the disagreement comes from what each model was trained on:
 
-![Per-isolate evidence](docs/02-evidence.png)
+![The same isolate through both datasets](docs/02-comparison.png)
 
-![Generated report and faithfulness check](docs/03-report.png)
+_Two questions are reported separately, because a single summary would hide one of them. The yellow message is "the two datasets contradict each other"; the blue one is "both models contradict the rule". On this isolate both happen, on different antibiotics._
 
-The isolate list offers **held-out isolates only** — no model on the page was fitted to any of them, nor to their close relatives. Isolates with the most laboratory results are listed first, since those are the ones a prediction can be checked against. Input can also be an AMRFinderPlus `.tsv` or a MicroBIGG-E download.
+![Per-isolate evidence](docs/03-evidence.png)
+
+_SHAP contribution per gene for one antibiotic. Bars to the right push towards resistant, to the left towards susceptible, and absent genes contribute too: `parC_S80I (absent)` is evidence against resistance. The rule's reason, the model's probability and the laboratory result sit beside the chart._
+
+![Generated report and faithfulness check](docs/04-report.png)
+
+_The written report, the faithfulness check (RQ4) that scores it against the data it was given, and a PDF export of everything on the page._
+
+Input can also be an AMRFinderPlus `.tsv` or a MicroBIGG-E download, in which case there is no laboratory column to compare against and the two models are all the reader has:
+
+![Uploading a gene report](docs/05-upload.png)
 
 The language-model backend is pluggable (`template`, `ollama`, `anthropic`). The template backend needs no model and always works, so the app never fails during a demo.
 
