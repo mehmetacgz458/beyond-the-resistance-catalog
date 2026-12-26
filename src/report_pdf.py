@@ -2,7 +2,7 @@
 
 The report is meant to be read away from the interface, so it carries the
 things the screen shows plus the two it cannot: the same isolate scored by
-every cohort's model, and a short note on how the numbers were produced. A
+every dataset's model, and a short note on how the numbers were produced. A
 prediction handed over without its provenance invites more confidence than it
 has earned.
 """
@@ -114,11 +114,12 @@ def _chart_image(top_features, drug, probability, width=165 * mm):
 
 
 def cross_dataset_table(gene_set, datasets=None) -> list[list[str]]:
-    """Score one isolate with every cohort's model.
+    """Score one isolate with every dataset's model.
 
     The point of the project in one table. The rule is the same in every row
     because it was written from the mechanism; the models differ because each
-    learned the resistance genes that happened to circulate in its cohort.
+    learned the resistance genes that happened to circulate in its own
+    collection.
     """
     datasets = datasets or available_datasets()
     header = ["Antibiotic", "Rule"] + [DATASETS[d]["label"].split("—")[-1].strip()
@@ -201,12 +202,12 @@ def build_pdf(result: dict, buffer, title: str,
             "Rule and model disagree on " + ", ".join(disagreements) +
             ". The charts below show which genes moved the model.", style["note"]))
 
-    # --- the same isolate across cohorts ---
+    # --- the same isolate across datasets ---
     if gene_set is not None and len(available_datasets()) > 1:
-        flow.append(Paragraph("The same isolate, scored by each cohort's model",
+        flow.append(Paragraph("The same isolate, scored by each dataset's model",
                               style["h2"]))
         flow.append(Paragraph(
-            "Each model was trained on a different cohort of isolates. The "
+            "Each model was trained on a different collection of isolates. The "
             "rule is identical in every row because it was written from the "
             "resistance mechanism rather than fitted to a sample; where the "
             "models disagree with each other, the disagreement is a property "

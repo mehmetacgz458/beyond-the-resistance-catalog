@@ -99,11 +99,12 @@ def load_dataset(path: str, antibiotics: list[str], min_isolates: int = 10,
                  select=None, genes: list[str] | None = None):
     """Load the raw table and return (X, y, groups, genes).
 
-    `select` carves out a cohort (see datasets.py). `genes` overrides the
-    frequency filter: every cohort is given the gene list of the full download
-    so that all models share one feature space. Letting each cohort run its own
+    `select` carves out a subset of the rows (see datasets.py). `genes`
+    overrides the frequency filter: every dataset is given one shared gene
+    list so that all models are built in the same feature space. Letting each
+    dataset run its own
     >=10-isolate filter would give them different columns, and a difference
-    between two cohorts' scores would then partly measure a difference in their
+    between two datasets' scores would then partly measure a difference in their
     feature sets rather than in their isolates.
     """
     df = load_raw_data(path)

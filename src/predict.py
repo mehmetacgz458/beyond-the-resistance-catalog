@@ -117,9 +117,10 @@ def predict_isolate(gene_set, dataset: str = DEFAULT_DATASET,
                     antibiotics=ANTIBIOTICS, top_n: int = 5) -> dict:
     """Run rules, models, SHAP and the confidence check for one isolate.
 
-    `dataset` chooses which cohort's models answer. The rules do not depend on
-    it: they are read from the biology, so every cohort gets the same rule call
-    and the comparison between cohorts is a comparison between models alone.
+    `dataset` chooses which dataset's models answer. The rules do not depend on
+    it: they are read from the biology, so every dataset gets the same rule
+    call and a comparison between datasets is a comparison between models
+    alone.
     """
     gene_set = set(gene_set)
     result = {

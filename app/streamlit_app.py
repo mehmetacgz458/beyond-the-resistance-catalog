@@ -89,7 +89,7 @@ if not trained:
 with st.sidebar:
     st.header("Model")
     dataset = st.selectbox(
-        "Training cohort",
+        "Training dataset",
         trained,
         index=trained.index(DEFAULT_DATASET) if DEFAULT_DATASET in trained else 0,
         format_func=lambda name: DATASETS[name]["label"],
@@ -339,7 +339,7 @@ st.divider()
 
 st.subheader("Take it away")
 st.caption("A PDF with the summary, the SHAP charts, the same isolate scored "
-           "by every cohort's model, and a note on how the numbers were made.")
+           "by every dataset's model, and a note on how the numbers were made.")
 
 pdf_buffer = io.BytesIO()
 build_pdf(result, pdf_buffer, title=title, lab_result=lab_result,
