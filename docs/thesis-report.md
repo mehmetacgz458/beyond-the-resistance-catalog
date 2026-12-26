@@ -383,7 +383,7 @@ as much:
 | Dataset | Subset | Mean lineages | Mean leakage |
 |---|---|---|---|
 | NCBI | all isolates | 1082 | −0.013 |
-| NCBI | isolates with a relative | **165** | **−0.066** |
+| NCBI | isolates with a relative | **165** | **−0.060** |
 | EBI | all isolates | 1275 | −0.021 |
 | EBI | isolates with a relative | **333** | **−0.026** |
 
@@ -393,7 +393,7 @@ as much:
 Read the two halves of the table in order. Over the full datasets EBI leaks
 *more* (−0.021 against −0.013), which is what density predicts. Restricted to
 isolates that have a relative, the ordering reverses and the gap widens: NCBI
-leaks −0.066 and EBI −0.026, although the EBI subset is three times larger and
+leaks −0.060 and EBI −0.026, although the EBI subset is three times larger and
 denser. The one quantity that moves with the leakage in both halves is the
 number of distinct lineages: **what drives leakage is not how many isolates
 have relatives but how few distinct lineages remain in the training fold.**

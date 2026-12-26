@@ -1,0 +1,11 @@
+# Git stores every text file with LF and checks it out with whatever the
+# working platform uses. Without this, editing on Windows rewrites a whole
+# file's line endings and the next diff shows every line as changed, which
+# buries the real change.
+* text=auto
+
+*.png binary
+*.pdf binary
+*.tsv text
+*.csv text
+*.ipynb text
