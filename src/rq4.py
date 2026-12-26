@@ -67,6 +67,14 @@ def measure_faithfulness(dataset: str = DEFAULT_DATASET,
             "confidence_level_stated": check["confidence_level_stated"],
             "disclaimer_present": check["disclaimer_present"],
             "report_chars": len(report),
+            # The report itself, so the check can be audited by eye. Without
+            # it a rate like "30% contradict the model" cannot be confirmed or
+            # challenged: the evidence for every row has been thrown away, and
+            # a bug in the check is indistinguishable from a bad report.
+            "model_calls": "; ".join(
+                f"{drug}={p['model']['call']}"
+                for drug, p in result["predictions"].items()),
+            "report": report,
         })
         print(f"  {index}/{n_isolates}  {biosample}", flush=True)
 

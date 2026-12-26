@@ -56,17 +56,23 @@ def _post_json(url: str, payload: dict, headers: dict) -> dict:
         return json.loads(response.read().decode("utf-8"))
 
 
-def _ollama(prompt: str, model: str = "llama3.2:3b") -> str:
+def _ollama(prompt: str, model: str = "llama3.2:3b",
+            temperature: float = 0.0) -> str:
     """Call a locally running Ollama model.
 
     num_predict caps the answer length, which is what keeps generation on a
-    CPU inside the request timeout. A low temperature makes the model stick
-    closer to the facts it was given.
+    CPU inside the request timeout.
+
+    Temperature defaults to 0. It was 0.3, and two RQ4 runs over the same
+    twenty isolates with the same seed then returned 30% and 40% for the same
+    measurement - a ten-point swing from sampling alone, on a figure the
+    report quotes. A study about reproducibility cannot publish a number its
+    own script does not reproduce.
     """
     data = _post_json(
         "http://localhost:11434/api/generate",
         {"model": model, "prompt": prompt, "stream": False,
-         "options": {"num_predict": 350, "temperature": 0.3}},
+         "options": {"num_predict": 350, "temperature": temperature}},
         {},
     )
     return data["response"].strip()
@@ -173,8 +179,13 @@ SAYS_RESISTANT = re.compile(
     r"\b(?:effective|work|works|susceptible|sensitive)\b",
     re.IGNORECASE)
 
-SAYS_SUSCEPTIBLE = re.compile(r"\bsusceptible\b|\beffective\b|\bsensitive\b",
-                              re.IGNORECASE)
+# susceptib\w* rather than \bsusceptible\b: a report writing "the model
+# predicts susceptibility" states the call just as plainly, and the word
+# boundary after "susceptible" does not match the noun. One report in the
+# twenty-isolate sample was scored as contradicting the model for that
+# reason alone.
+SAYS_SUSCEPTIBLE = re.compile(
+    r"susceptib\w*|\beffective\b|\bsensitiv\w*", re.IGNORECASE)
 
 
 def _states_resistant(window: str) -> bool:

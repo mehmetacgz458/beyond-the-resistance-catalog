@@ -148,3 +148,11 @@ def test_a_negated_phrase_about_a_susceptible_drug_is_still_caught():
     report = ("Meropenem is ineffective. "
               "TMP-SMX will not be effective either.")
     assert "trimethoprim-sulfamethoxazole" in check(report)["call_mismatches"]
+
+
+def test_the_noun_susceptibility_states_the_call_too():
+    """Caught by hand-auditing the RQ4 sample: a report writing "the model
+    predicts susceptibility" was scored as contradicting a susceptible call."""
+    report = ("Meropenem is ineffective. The model predicts susceptibility "
+              "to TMP-SMX.")
+    assert check(report)["call_mismatches"] == []
