@@ -197,20 +197,24 @@ for drug, pred in result["predictions"].items():
                             if lab_result and drug in lab_result else "—",
         "Rule": call_label(pred["rule"]["call"]),
         "Model": call_label(pred["model"]["call"]),
-        "Resistance probability": pred["model"]["probability"],
-        "Agree": "yes" if pred["agreement"] else "no",
+        # Stored as 0-100, not 0-1. ProgressColumn applies `format` to the
+        # raw value, so a probability of 0.95 with format "%.0f%%" printed
+        # "1%" beside a bar that was almost full.
+        "Resistance probability": round(pred["model"]["probability"] * 100),
+        "Rule and model agree": "yes" if pred["agreement"] else "no",
     })
 
 st.dataframe(
     pd.DataFrame(rows), hide_index=True, use_container_width=True,
     column_config={
         "Resistance probability": st.column_config.ProgressColumn(
-            "Resistance probability", min_value=0.0, max_value=1.0,
-            format="%.0f%%"),
+            "Resistance probability", min_value=0, max_value=100,
+            format="%d%%"),
     },
 )
 
-disagreements = [r["Antibiotic"] for r in rows if r["Agree"] == "no"]
+disagreements = [r["Antibiotic"] for r in rows
+                 if r["Rule and model agree"] == "no"]
 if disagreements:
     st.info(f"Rule and model disagree on: {', '.join(disagreements)}. "
             "The detail tabs below show which genes moved the model.")
