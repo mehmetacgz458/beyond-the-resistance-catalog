@@ -806,8 +806,16 @@ across six alleles.
 
 **Antibiotic selection in the NCBI data.** That download was filtered on the
 availability of meropenem and ciprofloxacin results, so gentamicin and
-trimethoprim-sulfamethoxazole are measured there on a selected subsample. The
-EBI dataset was not filtered this way, which is one reason to have it.
+trimethoprim-sulfamethoxazole are measured there on a selected subsample: an
+isolate enters only if somebody also ran a carbapenem or a fluoroquinolone on
+it. Which isolates those are is not random — carbapenem susceptibility is
+tested when resistance is already suspected — so the gentamicin and TMP-SMX
+subsets may be drawn from a more resistant population than a laboratory would
+see. The direction and size of that effect are not measured here, and the
+second dataset does not settle it: the EBI download was not filtered this
+way, but it differs from the NCBI data in its annotation pipeline as well, so
+a difference between the two scores cannot be read as the size of the
+selection effect.
 
 **Detection-method filter.** Applied to the NCBI data and not to the EBI data,
 because the EBI export does not carry the field.

@@ -29,9 +29,10 @@ DATASETS = {
         "label": "NCBI Pathogen Detection",
         "raw": "kpneumoniae_ast_2026-11-22.tsv",
         "select": None,
-        "note": "1606 isolates with meropenem or ciprofloxacin AST. Gene calls "
-                "come with a detection method, and only COMPLETE and POINT "
-                "calls are kept.",
+        "note": "1606 isolates. The download selected isolates with a "
+                "meropenem or ciprofloxacin result; the gentamicin and "
+                "TMP-SMX results came with them. Gene calls carry a detection "
+                "method, and only COMPLETE and POINT calls are kept.",
     },
     "ebi": {
         "label": "EMBL-EBI AMR portal",
