@@ -89,7 +89,9 @@ if not trained:
 with st.sidebar:
     st.header("Model")
     dataset = st.selectbox(
-        "Training dataset",
+        # Not "training dataset": the choice also decides which isolates the
+        # list below offers, and those are the held-out ones.
+        "Dataset",
         trained,
         index=trained.index(DEFAULT_DATASET) if DEFAULT_DATASET in trained else 0,
         format_func=lambda name: DATASETS[name]["label"],
