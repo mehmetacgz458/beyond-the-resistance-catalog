@@ -1,9 +1,9 @@
 dataset,antibiotic,n,lineages,random_cv,grouped_cv,leakage
-ncbi,meropenem,624,173,0.927,0.882,-0.045
-ncbi,ciprofloxacin,634,168,0.936,0.845,-0.091
-ncbi,gentamicin,610,164,0.91,0.817,-0.093
-ncbi,trimethoprim-sulfamethoxazole,602,154,0.834,0.799,-0.035
-ebi,meropenem,1990,330,0.947,0.933,-0.014
-ebi,ciprofloxacin,2090,338,0.934,0.876,-0.058
-ebi,gentamicin,2074,346,0.959,0.953,-0.006
-ebi,trimethoprim-sulfamethoxazole,2032,318,0.898,0.872,-0.026
+ncbi,meropenem,624,173,0.924,0.877,-0.047
+ncbi,ciprofloxacin,634,168,0.935,0.848,-0.087
+ncbi,gentamicin,610,164,0.906,0.818,-0.088
+ncbi,trimethoprim-sulfamethoxazole,602,154,0.824,0.806,-0.018
+ebi,meropenem,1990,330,0.947,0.932,-0.015
+ebi,ciprofloxacin,2090,338,0.923,0.876,-0.047
+ebi,gentamicin,2074,346,0.958,0.949,-0.009
+ebi,trimethoprim-sulfamethoxazole,2032,318,0.902,0.869,-0.034

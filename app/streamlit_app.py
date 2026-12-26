@@ -149,9 +149,18 @@ st.title("Beyond the Resistance Catalog")
 st.caption("Antibiotic resistance prediction measured against the known "
            "resistance genes, with lineage leakage controlled")
 
-if not gene_set:
+# `is None` rather than a falsy check: an isolate that carries no resistance
+# gene at all yields an empty set, which is a real and interesting input - the
+# susceptible end of the range - and an emptiness test refused it as if
+# nothing had been selected.
+if gene_set is None:
     st.info("Pick a held-out isolate or upload an AMRFinderPlus report to start.")
     st.stop()
+
+if not gene_set:
+    st.warning("No resistance gene was called in this report. The rules will "
+               "read every antibiotic as susceptible; the models still score "
+               "it.")
 
 # Every dataset scores the isolate, not just the selected one: the point of
 # having two is seeing where they part company.

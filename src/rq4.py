@@ -6,6 +6,7 @@ from pathlib import Path
 import pandas as pd
 
 from .data import load_raw_data
+from .datasets import DEFAULT_DATASET, raw_path
 from .llm import check_faithfulness, generate_report
 from .models import load_training_data
 from .predict import genes_from_dataset, predict_isolate
@@ -14,25 +15,44 @@ ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
 
 
-def measure_faithfulness(raw_path: str,
+def measure_faithfulness(dataset: str = DEFAULT_DATASET,
                          n_isolates: int = 20,
                          backend: str = "ollama",
                          model: str = "llama3.2:3b",
-                         seed: int = 42) -> pd.DataFrame:
+                         seed: int = 42,
+                         held_out_only: bool = True) -> pd.DataFrame:
     """Generate one report per sampled isolate and score each one.
+
+    Takes a dataset name rather than a file path. An earlier version took the
+    path, but scored whatever it sampled with the default dataset's models and
+    gene vocabulary: handing it the EBI download silently measured EBI isolates
+    against NCBI models, and every gene the EBI data carries but the NCBI
+    vocabulary lacks was counted as invented.
+
+    Sampling is from the held-out isolates, so no report describes an isolate
+    its own model was fitted to.
 
     Writes results/rq4_faithfulness.csv and returns the per-isolate table.
     """
-    df = load_raw_data(raw_path)
-    vocabulary = list(load_training_data()["genes"])
-    samples = random.Random(seed).sample(list(df["BioSample"]), n_isolates)
+    df = load_raw_data(raw_path(dataset))
+    stored = load_training_data(dataset)
+    vocabulary = list(stored["genes"])
+
+    population = list(df["BioSample"])
+    if held_out_only:
+        eligible = set(stored["test_isolates"])
+        population = [b for b in population if b in eligible]
+    n_isolates = min(n_isolates, len(population))
+    samples = random.Random(seed).sample(population, n_isolates)
 
     rows = []
     for index, biosample in enumerate(samples, start=1):
-        result = predict_isolate(genes_from_dataset(df, biosample))
+        result = predict_isolate(genes_from_dataset(df, biosample),
+                                 dataset=dataset)
         report = generate_report(result, backend=backend, model=model)
         check = check_faithfulness(report, result, vocabulary)
         rows.append({
+            "dataset": dataset,
             "biosample": biosample,
             "llm_failed": report.startswith("[LLM unavailable"),
             "genes_mentioned": check["genes_mentioned"],

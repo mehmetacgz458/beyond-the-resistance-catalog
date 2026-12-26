@@ -160,6 +160,32 @@ def _drug_pattern(drug: str) -> re.Pattern:
     return re.compile(rf"(?<!\w)(?:{alternatives})(?!\w)", re.IGNORECASE)
 
 
+# A model can state the call without the word "resistant": saying a drug "will
+# not be effective" about an R prediction is the same claim. The negated forms
+# have to be recognised and then removed before the susceptible patterns run.
+# Without that removal "not expected to be effective" matched \beffective\b,
+# was read as a susceptible call, and a report that agreed with an R prediction
+# was reported as contradicting it.
+SAYS_RESISTANT = re.compile(
+    r"\bresistant\b"
+    r"|\bineffective\b"
+    r"|\b(?:not|never|unlikely to be|no longer)\b[^.!?]{0,30}?"
+    r"\b(?:effective|work|works|susceptible|sensitive)\b",
+    re.IGNORECASE)
+
+SAYS_SUSCEPTIBLE = re.compile(r"\bsusceptible\b|\beffective\b|\bsensitive\b",
+                              re.IGNORECASE)
+
+
+def _states_resistant(window: str) -> bool:
+    return bool(SAYS_RESISTANT.search(window))
+
+
+def _states_susceptible(window: str) -> bool:
+    """True only for a susceptible claim that is not inside a negated phrase."""
+    return bool(SAYS_SUSCEPTIBLE.search(SAYS_RESISTANT.sub(" ", window)))
+
+
 def check_faithfulness(report_text: str, result: dict,
                        vocabulary: list[str]) -> dict:
     """RQ4: does the report stay inside the facts it was given?
@@ -193,11 +219,6 @@ def check_faithfulness(report_text: str, result: dict,
     # versions of this check under-reported for exactly this reason: a report
     # saying "TMP-SMX will be effective" matched no window and was scored as
     # faithful.
-    # A model can state the call without the word "resistant": saying a drug
-    # "will be effective" about an R prediction is the same error.
-    says_resistant = r"resistant|diren[cç]|\bineffective\b|not (be )?effective"
-    says_susceptible = r"susceptible|duyarl|\beffective\b|\bsensitive\b"
-
     call_errors, not_discussed = [], []
     for drug, p in result["predictions"].items():
         pattern = _drug_pattern(drug)
@@ -205,8 +226,7 @@ def check_faithfulness(report_text: str, result: dict,
                           if pattern.search(s))
         if not window:
             not_discussed.append(drug)
-        said_r = bool(re.search(says_resistant, window, re.IGNORECASE))
-        said_s = bool(re.search(says_susceptible, window, re.IGNORECASE))
+        said_r, said_s = _states_resistant(window), _states_susceptible(window)
         expected_r = p["model"]["call"] == "R"
         if window and ((expected_r and said_s and not said_r) or
                        (not expected_r and said_r and not said_s)):

@@ -112,3 +112,39 @@ def test_an_absent_gene_correctly_negated_is_not_an_error():
     result = check(report)
     assert result["absent_genes_stated_as_present"] == []
     assert "blaNDM-1" in result["absent_genes_correctly_negated"]
+
+
+# --- Negated wording ------------------------------------------------------
+#
+# The check scored these wrong before: "not expected to be effective" contains
+# the word "effective", so it was read as a susceptible call and a report that
+# agreed with an R prediction was reported as contradicting it. The error rate
+# this inflated is the number RQ4 reports, so the regression is guarded here.
+
+def test_a_negated_effective_is_not_read_as_susceptible():
+    report = ("Meropenem is not expected to be effective. "
+              "TMP-SMX is expected to be effective.")
+    assert check(report)["call_mismatches"] == []
+
+
+def test_unlikely_to_be_effective_agrees_with_a_resistant_call():
+    report = ("Meropenem is unlikely to be effective. "
+              "TMP-SMX is expected to be effective.")
+    assert check(report)["call_mismatches"] == []
+
+
+def test_will_not_work_agrees_with_a_resistant_call():
+    report = "Meropenem will not work. TMP-SMX is expected to be effective."
+    assert check(report)["call_mismatches"] == []
+
+
+def test_no_longer_effective_agrees_with_a_resistant_call():
+    report = ("Meropenem is no longer effective against it. "
+              "TMP-SMX is expected to be effective.")
+    assert check(report)["call_mismatches"] == []
+
+
+def test_a_negated_phrase_about_a_susceptible_drug_is_still_caught():
+    report = ("Meropenem is ineffective. "
+              "TMP-SMX will not be effective either.")
+    assert "trimethoprim-sulfamethoxazole" in check(report)["call_mismatches"]

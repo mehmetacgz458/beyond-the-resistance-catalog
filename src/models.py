@@ -20,16 +20,19 @@ MODEL_DIR = Path(__file__).resolve().parent.parent / "models"
 # causal genes - the carbapenemases - would make the model look at exactly what
 # the rule looks at, and the comparison would answer nothing.
 #
-# This costs a little accuracy. Grouped cross-validation inside the training
-# set prefers the causal subset for meropenem (0.894 vs 0.882), ciprofloxacin
-# (tied at 0.901) and gentamicin (0.923 vs 0.887). The cost is accepted because
-# the full set is what lets the meropenem model reach the porin disruptions
-# (ompK35/ompK36) that the rule misses - the one place in this project where
-# the model demonstrably adds a mechanism the catalogue does not list.
+# This costs a little accuracy. Under lineage-grouped cross-validation the
+# causal subset scores higher for every drug in both datasets - see
+# results/rq3_feature_sets.csv, where its mean grouped score is 0.91 against
+# 0.90 for the full set, and its leakage is an order of magnitude smaller. The
+# cost is accepted because the full set is what lets the meropenem model reach
+# the porin disruptions (ompK35/ompK36) that the rule misses - the one place in
+# this project where the model demonstrably adds a mechanism the catalogue does
+# not list.
 #
-# The causal-subset result is not discarded: it is reported as RQ3, measured on
-# the training set alone, and is the experiment that shows non-causal genes
-# carry lineage signal rather than mechanism.
+# The causal-subset result is not discarded: it is reported as RQ3, measured by
+# cross-validation over every labelled isolate in each dataset, and is the
+# experiment that shows non-causal genes carry lineage signal rather than
+# mechanism.
 DEPLOYED_FEATURE_SET = {drug: "all" for drug in ANTIBIOTICS}
 
 def feature_set_for(drug: str, genes: list[str],
@@ -87,7 +90,7 @@ def shared_gene_list(min_isolates: int = 10) -> list[str]:
     return sorted(genes)
 
 
-def train_and_save(dataset: str = "global", model_root: Path = MODEL_DIR,
+def train_and_save(dataset: str = DEFAULT_DATASET, model_root: Path = MODEL_DIR,
                    test_size: float = 0.2, seed: int = 0,
                    genes: list[str] | None = None) -> None:
     """Train one model per antibiotic for one dataset and store them.
