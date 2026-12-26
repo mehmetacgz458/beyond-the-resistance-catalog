@@ -78,7 +78,7 @@ def _ollama(prompt: str, model: str = "llama3.2:3b",
     return data["response"].strip()
 
 
-def _anthropic(prompt: str, model: str = "claude-sonnet-4-5") -> str:
+def _anthropic(prompt: str, model: str = "claude-sonnet-5-6") -> str:
     key = os.environ.get("ANTHROPIC_API_KEY")
     if not key:
         raise RuntimeError("ANTHROPIC_API_KEY is not set")
@@ -122,7 +122,7 @@ def generate_report(result: dict, backend: str = "template",
         if backend == "ollama":
             return _ollama(prompt, model or "llama3.2:3b")
         if backend == "anthropic":
-            return _anthropic(prompt, model or "claude-sonnet-4-5")
+            return _anthropic(prompt, model or "claude-sonnet-5-6")
         raise ValueError(f"Unknown backend: {backend}")
     except Exception as error:                      # noqa: BLE001
         return (f"[LLM unavailable: {error}]\n\n" + _template_report(result))
