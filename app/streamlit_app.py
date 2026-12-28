@@ -21,6 +21,7 @@ from src.predict import (genes_from_amrfinder_tsv, genes_from_dataset,
                          predict_isolate)
 from src.report_pdf import build_pdf
 from src.rules import DISPLAY_NAMES, causal_genes_for
+from src import theme
 
 st.set_page_config(page_title="Beyond the Resistance Catalog", layout="wide")
 
@@ -147,9 +148,8 @@ with st.sidebar:
 # Main
 # --------------------------------------------------------------------------
 
-st.title("Beyond the Resistance Catalog")
-st.caption("Antibiotic resistance prediction measured against the known "
-           "resistance genes, with lineage leakage controlled")
+theme.apply("Antibiotic resistance prediction measured against the known "
+            "resistance genes, with lineage leakage controlled")
 
 # `is None` rather than a falsy check: an isolate that carries no resistance
 # gene at all yields an empty set, which is a real and interesting input - the
@@ -197,18 +197,15 @@ if confidence["level"] == "low":
 
 st.markdown("**Genes found, by the antibiotic they act on**")
 
-accounted = set()
+accounted, grouped = set(), []
 for drug in result["predictions"]:
     causal = sorted(causal_genes_for(drug, sorted(gene_set)))
     accounted.update(causal)
-    shown = " ".join(f"`{g}`" for g in causal) if causal else "_none_"
-    st.markdown(f"{DISPLAY_NAMES[drug]} &nbsp;&nbsp; {shown}")
+    grouped.append((DISPLAY_NAMES[drug], causal))
 
 rest = sorted(set(gene_set) - accounted)
+st.markdown(theme.gene_rows(grouped, rest), unsafe_allow_html=True)
 if rest:
-    st.markdown(
-        f"No known mechanism against these four &nbsp;&nbsp; "
-        + " ".join(f"`{g}`" for g in rest))
     st.caption(
         "The last row is not noise: these genes are in the model's feature "
         "space and can move a prediction, which is what RQ3 measures. The "
