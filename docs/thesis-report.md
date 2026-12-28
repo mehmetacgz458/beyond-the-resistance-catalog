@@ -417,6 +417,60 @@ in this report uses balanced accuracy.
 
 ---
 
+### 3.5 Each antibiotic separately
+
+The averages hide that the four antibiotics are not equally predictable, and
+that the two models fail in opposite directions on the same drug. Held-out
+isolates, the deployed model:
+
+| Dataset | Antibiotic | n | Resistant | Accuracy | Sensitivity | Specificity | Balanced |
+|---|---|---|---|---|---|---|---|
+| NCBI | Meropenem | 266 | 46% | 0.872 | 0.843 | 0.897 | 0.870 |
+| NCBI | Ciprofloxacin | 271 | 69% | 0.934 | 0.946 | 0.906 | 0.926 |
+| NCBI | Gentamicin | 265 | 48% | 0.947 | 0.922 | 0.971 | **0.946** |
+| NCBI | TMP-SMX | 266 | 67% | 0.895 | 0.927 | 0.832 | 0.879 |
+| EBI | Meropenem | 369 | 21% | 0.919 | **0.722** | 0.972 | 0.847 |
+| EBI | Ciprofloxacin | 393 | 82% | 0.947 | 0.963 | 0.871 | 0.917 |
+| EBI | Gentamicin | 393 | 63% | 0.977 | 0.968 | 0.993 | **0.980** |
+| EBI | TMP-SMX | 377 | 75% | 0.926 | 0.979 | **0.771** | 0.875 |
+
+Sensitivity is the share of resistant isolates the model called resistant;
+specificity the share of susceptible ones it called susceptible. The two
+columns matter separately, because the two errors do not cost the same: a
+missed resistance means an antibiotic that will not work, a missed
+susceptibility means a drug withheld without need.
+
+**Gentamicin is the most predictable drug in the study** — 0.946 and 0.980,
+with sensitivity and specificity within five points of each other in both
+datasets. Its mechanism is the cleanest of the four: a small set of enzymes
+that either act on the drug or do not, with no threshold and no partner gene.
+Section 2.6 spends its length on exactly that distinction, and this row is
+what it buys.
+
+**Meropenem is the weakest, and the two datasets fail differently.** The NCBI
+model is balanced; the EBI model reaches 0.919 accuracy while catching only
+**72% of resistant isolates**. The reason is in the resistant column: only
+21% of the EBI held-out set is resistant, so a model that leans towards
+"susceptible" scores well on accuracy and badly where it counts. This is the
+most consequential failure in the study: one resistant isolate in four is
+called susceptible, and a carbapenem is what is reached for when the other
+options have already failed.
+
+**Trimethoprim-sulfamethoxazole fails the other way.** Both models
+over-predict resistance — specificity 0.832 and 0.771 against sensitivity
+0.927 and 0.979. The EBI model calls nearly a quarter of susceptible isolates
+resistant, which is consistent with section 6: that dataset carries few `dfr`
+calls, so its model cannot use the gene the mechanism turns on and leans on
+whatever travels alongside it instead.
+
+A single isolate shows the whole chain. `SAMEA104414848` is held out in the
+EBI data and carries **no `dfr` and no `sul` gene at all**. The rule reads
+that correctly and calls it susceptible; the laboratory agrees; the NCBI
+model gives it a 3% chance of resistance. The EBI model gives it **92%**.
+A drug whose mechanism requires two gene families, in an isolate that has
+neither, called resistant by the model trained where those families were
+rarely reported.
+
 ## 4. Results — RQ3: where the leakage lives
 
 ### 4.1 The threshold structure of quinolone resistance
