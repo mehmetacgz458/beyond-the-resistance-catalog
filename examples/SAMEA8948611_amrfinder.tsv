@@ -1,0 +1,15 @@
+Protein id	Contig id	Start	Stop	Strand	Element symbol	Element name	Scope	Type	Subtype	Class	Subclass	Method	Target length	Reference sequence length	% Coverage of reference	% Identity to reference	Alignment length	Closest reference accession	Closest reference name	HMM accession	HMM description
+contig01_1	contig01	1200	2211	+	aac(3)-IIe	aac(3)-IIe resistance determinant	core	AMR	AMR	ANTIBIOTIC	ANTIBIOTIC	EXACTX	337	337	100.00	100.00	337	NA	aac(3)-IIe reference	NA	NA
+contig02_1	contig02	2611	3733	-	aph(3'')-Ib	aph(3'')-Ib resistance determinant	core	AMR	AMR	ANTIBIOTIC	ANTIBIOTIC	EXACTX	374	374	100.00	100.00	374	NA	aph(3'')-Ib reference	NA	NA
+contig03_1	contig03	4133	5366	+	aph(6)-Id	aph(6)-Id resistance determinant	core	AMR	AMR	ANTIBIOTIC	ANTIBIOTIC	EXACTX	411	411	100.00	100.00	411	NA	aph(6)-Id reference	NA	NA
+contig04_1	contig04	5766	7110	-	blaCTX-M-15	blaCTX-M-15 resistance determinant	core	AMR	AMR	ANTIBIOTIC	ANTIBIOTIC	EXACTX	448	448	100.00	100.00	448	NA	blaCTX-M-15 reference	NA	NA
+contig05_1	contig05	7510	8965	+	blaOXA-1	blaOXA-1 resistance determinant	core	AMR	AMR	ANTIBIOTIC	ANTIBIOTIC	EXACTX	485	485	100.00	100.00	485	NA	blaOXA-1 reference	NA	NA
+contig06_1	contig06	9365	10931	-	blaSHV-11	blaSHV-11 resistance determinant	core	AMR	AMR	ANTIBIOTIC	ANTIBIOTIC	EXACTX	522	522	100.00	100.00	522	NA	blaSHV-11 reference	NA	NA
+contig07_1	contig07	11331	13008	+	blaTEM-1	blaTEM-1 resistance determinant	core	AMR	AMR	ANTIBIOTIC	ANTIBIOTIC	EXACTX	559	559	100.00	100.00	559	NA	blaTEM-1 reference	NA	NA
+contig08_1	contig08	13408	15196	-	emrD	emrD resistance determinant	core	AMR	AMR	ANTIBIOTIC	ANTIBIOTIC	EXACTX	596	596	100.00	100.00	596	NA	emrD reference	NA	NA
+contig09_1	contig09	15596	17495	+	fosA5	fosA5 resistance determinant	core	AMR	AMR	ANTIBIOTIC	ANTIBIOTIC	EXACTX	633	633	100.00	100.00	633	NA	fosA5 reference	NA	NA
+contig10_1	contig10	17895	19905	-	oqxA	oqxA resistance determinant	core	AMR	AMR	ANTIBIOTIC	ANTIBIOTIC	EXACTX	670	670	100.00	100.00	670	NA	oqxA reference	NA	NA
+contig11_1	contig11	20305	22426	+	oqxB	oqxB resistance determinant	core	AMR	AMR	ANTIBIOTIC	ANTIBIOTIC	EXACTX	707	707	100.00	100.00	707	NA	oqxB reference	NA	NA
+contig12_1	contig12	22826	25058	-	oqxB14	oqxB14 resistance determinant	core	AMR	AMR	ANTIBIOTIC	ANTIBIOTIC	EXACTX	744	744	100.00	100.00	744	NA	oqxB14 reference	NA	NA
+contig13_1	contig13	25458	27801	+	qnrB1	qnrB1 resistance determinant	core	AMR	AMR	ANTIBIOTIC	ANTIBIOTIC	EXACTX	781	781	100.00	100.00	781	NA	qnrB1 reference	NA	NA
+contig14_1	contig14	28201	29155	-	sul2	sul2 resistance determinant	core	AMR	AMR	ANTIBIOTIC	ANTIBIOTIC	EXACTX	318	318	100.00	100.00	318	NA	sul2 reference	NA	NA
